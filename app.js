@@ -324,7 +324,7 @@ if (ui.joining) return;
 ui.joining = true; softRender();
 try {
 const api = await API();
-await api.start(agreed);
+await api.start(agreed, agreed ? ui.onboard.name : null);
 const keep = { units: S.units, style: S.style, dayNight: S.dayNight, admin: S.admin, view: S.view, keeper: S.keeper };
 const birth = ui.onboard.birth || S.birth, height = ui.onboard.height ? Number(ui.onboard.height) : S.height;
 S = { ...freshState(), ...keep, birth, height, onboarded: true, live: true };
@@ -554,8 +554,8 @@ function vesselSVGStatic() { const svg = vesselSVG(VESSELS[1], 0.6, 0, 160); ret
 function viewAge() {
 const b = ui.onboard.birth; const age = b ? ageOf(b) : null;
 const ok = age !== null && age >= 18;
-return `<main class="page onboard"><button class="back" data-act="go" data-to="welcome">${icon("back", 18)}Back</button>
-<h1 class="display sm">First, a little about you.</h1><p class="lead">Elsewhere is for adults only. Your birth date is only used to check your age and is never shown to anyone.</p>
+return `<main class="page onboard"><button class="back" data-act="go" data-to="${ui.onboard.name ? "name" : "welcome"}">${icon("back", 18)}Back</button>
+${ui.onboard.name ? `<p class="mono accent">WALKING AS ${esc(ui.onboard.name).toUpperCase()}</p>` : ""}<h1 class="display sm">${ui.onboard.name ? "Now, a little about you." : "First, a little about you."}</h1><p class="lead">Elsewhere is for adults only. Your birth date is only used to check your age and is never shown to anyone.</p>
 <label class="field"><span>Birth date</span><input type="date" id="birth" value="${esc(b || "")}" max="${dayKey(Date.now())}"></label>
 <p class="warn" id="agewarn" ${age !== null && age < 18 ? "" : "hidden"}>You need to be 18 or older to walk.</p>
 <label class="field"><span>Height (optional)</span>${heightSelect("height", ui.onboard.height)}</label>
@@ -564,12 +564,59 @@ return `<main class="page onboard"><button class="back" data-act="go" data-to="w
 ${LIVE && !ui.onboard.signedIn && ui.providers && ui.providers.length ? signinChoices(ok) : `<button class="btn primary" data-act="ob-start" data-age-gate ${ok && !ui.joining ? "" : "disabled"}>${ui.joining ? "Finding your Trailmate…" : LIVE ? "Start walking" : "Continue"}</button>`}</main>`;
 }
 /* ------------------------------------------------------------------ */
+/* The name quiz                                                        */
+/* ------------------------------------------------------------------ */
+// Three questions point to one of the six name families, and the answers pick a name in it.
+// Names only ever come from FAMILIES, so nobody types a name of their own and the server checks the same list.
+const NAME_MEANINGS = {
+Heron: "Stands still long enough to see everything first.", Reed: "Bends in every wind and is still standing in the morning.", Marsh: "Where the land and the water stopped arguing.", Sedge: "Grows where other things give up, and keeps its edges.", Rush: "Quiet, and always knows where the water is.",
+Tide: "Comes back every time, on its own schedule.", Shoal: "A thousand small things moving as one.", Kelp: "Holds on in deep water and sways instead of breaking.", Gull: "Goes wherever the wind is interesting.", Brine: "Old salt. Keeps what's worth keeping.",
+Lark: "Sings on the way up, before anyone asked.", Wren: "Small, loud and up before everyone.", Finch: "Notices the seeds everyone else walked past.", Thrush: "Tries the same song a few ways until it's right.", Linnet: "Travels in loose company and never minds the weather.",
+Fern: "Older than the trees, and unhurried about it.", Moss: "Grows a little every day on whatever holds still.", Lichen: "Two things that decided to be one.", Bracken: "Turns copper in autumn and comes back every spring.", Sorrel: "Small leaves with a sharp taste.",
+Comet: "A long way out, and always coming back.", Orbit: "Takes the same loop and sees it new each time.", Nova: "Suddenly much brighter than anyone expected.", Drift: "Gets there without ever deciding to.", Halo: "The ring of light you only see from a distance.",
+Ember: "Still warm long after the fire.", Flint: "Plain stone that makes the spark.", Cinder: "What's left after the burning, still glowing.", Tinder: "Catches easily and gets things going.", Spark: "Small, quick and starts everything."
+};
+const FAMILY_WORDS = ["marsh", "sea", "songbird", "woodland", "night sky", "firelight"];
+// Each answer leans toward families: [family, weight].
+const QUIZ = [
+{ q: "When do you most like to walk?", a: [["Early, before anyone's up", [[2, 2], [0, 1]]], ["In the middle of the day", [[3, 2], [1, 1]]], ["As it gets dark", [[0, 2], [5, 1]]], ["Late at night", [[4, 2], [5, 1]]]] },
+{ q: "Where would you rather end up?", a: [["By water", [[1, 2], [0, 1]]], ["Under trees", [[3, 2], [2, 1]]], ["Somewhere high, with a view", [[4, 2], [2, 1]]], ["Somewhere warm", [[5, 2], [3, 1]]]] },
+{ q: "What does a walk do for you?", a: [["Clears my head", [[0, 2], [4, 1]]], ["Makes me notice small things", [[3, 2], [2, 1]]], ["Burns something off", [[5, 2], [1, 1]]], ["Keeps me company", [[2, 2], [1, 1]]], ["Lets my mind drift", [[4, 2], [1, 1]]]] }
+];
+function quizName(answers, turn = 0) {
+const score = [0, 0, 0, 0, 0, 0];
+answers.forEach((k, i) => QUIZ[i].a[k][1].forEach(([f, w]) => { score[f] += w; }));
+const tie = QUIZ[2].a[answers[2]][1][0][0];
+const best = Math.max(...score), fam = score[tie] === best ? tie : score.indexOf(best);
+const names = FAMILIES[fam], seed = answers.reduce((x, k, i) => x + k * (i + 3), 0);
+return { name: names[(seed + turn) % names.length], family: fam };
+}
+function randomName(not) { const all = FAMILIES.flat().filter((n) => n !== not); const name = all[Math.floor(Math.random() * all.length)]; return { name, family: FAMILIES.findIndex((f) => f.includes(name)), random: true }; }
+function viewName() {
+const z = ui.quiz || (ui.quiz = { step: 0, answers: [] });
+const back = S.onboarded ? "settings" : "welcome";
+if (z.result) {
+const r = z.result, kin = FAMILIES[r.family].filter((n) => n !== r.name);
+return `<main class="page onboard"><button class="back" data-act="quizback">${icon("back", 18)}Back</button>
+<p class="mono accent">${r.random ? "DRAWN AT RANDOM" : "YOUR TRAIL NAME"}</p><h1 class="display">${esc(r.name)}</h1>
+<p class="lead">${esc(NAME_MEANINGS[r.name] || "")}</p>
+<p class="sub">One of the ${FAMILY_WORDS[r.family]} names, with ${kin.slice(0, -1).join(", ")} and ${kin[kin.length - 1]}. It's the only name your Trailmate ever knows you by.</p>
+<button class="btn primary" data-act="quizkeep" ${ui.naming ? "disabled" : ""}>Walk as ${esc(r.name)}</button>
+<div class="tools"><button class="pill" data-act="quizother">${r.random ? "Draw another" : `Another ${FAMILY_WORDS[r.family]} name`}</button><button class="pill" data-act="quizagain">Take the quiz${z.answers.length ? " again" : ""}</button></div></main>`;
+}
+const Q = QUIZ[z.step];
+return `<main class="page onboard"><button class="back" data-act="${z.step ? "quizprev" : "go"}" data-to="${back}">${icon("back", 18)}Back</button>
+<p class="mono accent">YOUR TRAIL NAME · ${z.step + 1} OF ${QUIZ.length}</p><h1 class="display sm">${esc(Q.q)}</h1>
+${Q.a.map(([label], k) => `<button class="choice${z.answers[z.step] === k ? " on" : ""}" data-act="quizpick" data-id="${k}"><span class="c-title">${esc(label)}</span></button>`).join("")}
+<button class="link small center" data-act="quizrandom">Skip it and give me a random name</button></main>`;
+}
+/* ------------------------------------------------------------------ */
 /* Signing in                                                           */
 /* ------------------------------------------------------------------ */
 const PROVIDER_NAMES = { apple: "Apple", google: "Google", facebook: "Facebook", email: "email" };
 // A sign-in leaves the page, so the age check and agreement made just before it wait here for the walker's return.
 const PENDING = "elsewhere.pending";
-function keepPending() { try { localStorage.setItem(PENDING, JSON.stringify({ birth: ui.onboard.birth || "", height: ui.onboard.height || "", at: Date.now() })); } catch (err) { /* private mode */ } }
+function keepPending() { try { localStorage.setItem(PENDING, JSON.stringify({ birth: ui.onboard.birth || "", height: ui.onboard.height || "", name: ui.onboard.name || "", at: Date.now() })); } catch (err) { /* private mode */ } }
 function takePending() {
 try { const p = JSON.parse(localStorage.getItem(PENDING) || "null"); localStorage.removeItem(PENDING); return p && Date.now() - p.at < 3600000 ? p : null; } catch (err) { return null; }
 }
@@ -604,7 +651,7 @@ try { const api = await API(); const list = await api.providers(); const was = (
 // Back from Apple, Google or Facebook, or past the emailed code: start the walk, or pick an existing one back up.
 async function afterSignIn() {
 const pend = takePending(); ui.pendingAgreed = false;
-if (pend) { ui.onboard.birth = pend.birth; ui.onboard.height = pend.height; }
+if (pend) { ui.onboard.birth = pend.birth; ui.onboard.height = pend.height; ui.onboard.name = pend.name || ""; }
 ui.onboard.signedIn = true;
 const ok = pend && ageOf(pend.birth) >= 18;
 await joinLive(!!ok);
@@ -1081,6 +1128,7 @@ ${standalone() ? "" : `<div class="card"><span class="mono sub">PUT IT ON YOUR H
 ${needsMotionPermission() ? `<button class="btn sm" data-act="motion">${motionOn ? "Tilt is on" : "Turn on tilt"}</button>` : ""}</div>
 ${live() ? `<div class="card"><span class="mono sub">YOUR ACCOUNT</span>${accountBody()}
 <button class="btn sm danger" data-act="deleteacct">Delete my account</button><p class="sub small">Deleting erases your walk, your miles and your nods from Elsewhere's server and from this phone. Your Trailmate keeps walking, and the miles you walked together stay in their cabinet.</p></div>` : ""}
+${live() && S.srv && S.srv.walker && !S.srv.pair ? `<div class="card"><span class="mono sub">YOUR TRAIL NAME</span><p>You walk as ${esc(S.srv.walker.name || youName())}. Between legs you can take the name quiz again or draw a new name. Your next Trailmate will know you by it.</p><button class="btn sm" data-act="renamequiz">Find a new name</button></div>` : ""}
 ${privacyCard()}
 ${live() || (S.admin && !isAdmin()) ? "" : `<div class="card"><span class="mono sub">PROTOTYPE TOOLS</span><p class="sub small">For trying the app without waiting for real days to pass.</p>
 <div class="tools"><button class="btn sm" data-act="add" data-mi="0.5">Add 0.5 ${unit()} now</button><button class="btn sm" data-act="addsteps" data-n="1000">Add 1,000 steps</button><button class="btn sm" data-act="simday">Simulate a day</button><button class="btn sm" data-act="simweek">Jump a week</button>
@@ -1182,7 +1230,7 @@ let html = "";
 if (LIVE && S.onboarded && !S.live) {
 html = viewUpgrade();
 } else if (!S.onboarded || !S.walk) {
-html = route.name === "age" ? viewAge() : route.name === "start" ? viewStart() : route.name === "signin" ? viewSignin() : viewWelcome();
+html = route.name === "age" ? viewAge() : route.name === "start" ? viewStart() : route.name === "signin" ? viewSignin() : route.name === "name" ? viewName() : viewWelcome();
 } else if (live() && !(S.srv && S.srv.walker)) {
 html = viewConnecting();
 } else if (live() && S.walk.status === "finished" && route.name !== "settings") {
@@ -1196,6 +1244,7 @@ case "journal": html = viewJournal(); break;
 case "together": html = viewTogether(); break;
 case "friends": html = viewFriends(); break;
 case "settings": html = viewSettings(); break;
+case "name": html = viewName(); break;
 case "handoff": html = S.walk.status === "handoff" ? viewHandoff() : viewCabinet(); break;
 case "finished": html = viewFinished(); break;
 case "walk": html = WALK_NOW ? viewWalk() : viewCabinet(); break;
@@ -1260,7 +1309,26 @@ const a = b.dataset.act, id = b.dataset.id;
 switch (a) {
 case "go": if (id === undefined) go(b.dataset.to); break;
 case "back": route = route.from && route.from.name !== route.name ? route.from : { name: "cabinet" }; ui.sheet = null; render(); break;
-case "ob-age": go("age"); break;
+case "ob-age": ui.quiz = ui.onboard.name ? ui.quiz : null; go("name"); break;
+case "renamequiz": ui.quiz = null; go("name"); break;
+case "quizpick": {
+const z = ui.quiz; z.answers[z.step] = Number(id); z.answers.length = z.step + 1;
+if (z.step < QUIZ.length - 1) z.step++; else { z.turn = 0; z.result = quizName(z.answers); }
+go("name"); break;
+}
+case "quizprev": ui.quiz.step = Math.max(0, ui.quiz.step - 1); go("name"); break;
+case "quizrandom": ui.quiz = { step: 0, answers: [], result: randomName() }; go("name"); break;
+case "quizother": { const z = ui.quiz; z.turn = (z.turn || 0) + 1; z.result = z.result.random ? randomName(z.result.name) : quizName(z.answers, z.turn); go("name"); break; }
+case "quizagain": ui.quiz = { step: 0, answers: [] }; go("name"); break;
+case "quizback": { const z = ui.quiz; if (z.result && !z.result.random) { z.result = null; z.step = QUIZ.length - 1; go("name"); } else if (z.result) { ui.quiz = null; go(S.onboarded ? "settings" : "welcome"); } break; }
+case "quizkeep": {
+const name = ui.quiz.result.name;
+if (!S.onboarded) { ui.onboard.name = name; go("age"); break; }
+ui.naming = true; softRender();
+try { const api = await API(); await api.setTrailName(name); ui.quiz = null; await refresh(); go("settings"); toast(`You're ${name} from now on.`); }
+catch (err) { toast(/walking with someone/.test((err && err.message) || "") ? "Your name can change between legs, not while you're walking with someone." : "Elsewhere couldn't save that just now. Try again."); }
+ui.naming = false; softRender(); break;
+}
 case "ob-start": if (LIVE) { await askMotion(); joinLive(); } else go("start"); break;
 case "joinlive": await askMotion(); joinLive(); break;
 case "signin": {

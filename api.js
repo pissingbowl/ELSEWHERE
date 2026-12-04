@@ -104,7 +104,7 @@ export async function signOut() {
 await sb.auth.signOut({ scope: "local" }).catch(() => {});
 forget();
 }
-export async function join() {
+export async function join(name) {
 const res = await fetch(`${URL}/functions/v1/join`, {
 method: "POST", headers: { "Content-Type": "application/json", apikey: KEY }, body: JSON.stringify({ adult: true })
 });
@@ -113,15 +113,19 @@ if (!res.ok) throw new Error("join failed");
 const { email, password } = await res.json();
 localStorage.setItem(ACCT, JSON.stringify({ email, password }));
 await rpc("ensure_walker", { terms: TERMS });
+if (name) await setTrailName(name).catch(() => {});
 await rpc("request_pair");
 }
+// A name from the quiz or a random draw the walker kept. Changes only between legs.
+export const setTrailName = (name) => rpc("set_trail_name", { name });
 // Start the walk for whoever is signed in: an account kept on this phone, or one signed in with a provider.
 // agreed: they confirmed they're 18 or older and agreed to the Terms on this visit.
-export async function start(agreed) {
-if (account()) return;
+export async function start(agreed, name) {
+if (account()) { if (name) await setTrailName(name).catch(() => {}); return; }
 const { data } = await sb.auth.getSession();
-if (!data.session) { if (!agreed) throw new SignedOut("not signed in"); await join(); return; }
+if (!data.session) { if (!agreed) throw new SignedOut("not signed in"); await join(name); return; }
 await rpc("ensure_walker", agreed ? { terms: TERMS, adult: true } : {});
+if (name) await setTrailName(name).catch(() => {});
 }
 export async function state() {
 let st = await rpc("my_state", { tz: zone() });
