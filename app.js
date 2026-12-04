@@ -1,4 +1,4 @@
-import { VESSELS, WAYPOINTS, HIDDEN, FAMILIES, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
+import { VESSELS, WAYPOINTS, HIDDEN, FAMILIES, NAME_FIRST, NAME_SECOND, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
 import { LOCAL, LOCAL_MILES, findLocal } from "./local.js";
 import { TAGLINE, SUPPORT_EMAIL } from "./config.js";
 /* ------------------------------------------------------------------ */
@@ -327,7 +327,7 @@ if (ui.joining) return;
 ui.joining = true; softRender();
 try {
 const api = await API();
-await api.start(agreed, agreed ? ui.onboard.name : null);
+const taken = (await api.start(agreed, agreed ? ui.onboard.name : null)) === "taken";
 const keep = { units: S.units, style: S.style, dayNight: S.dayNight, admin: S.admin, view: S.view, keeper: S.keeper };
 const birth = ui.onboard.birth || S.birth, height = ui.onboard.height ? Number(ui.onboard.height) : S.height;
 S = { ...freshState(), ...keep, birth, height, onboarded: true, live: true };
@@ -335,6 +335,7 @@ S.walk = { live: true, startedAt: Date.now(), dayOffset: 0, inherited: 0, family
 save();
 ui.joining = false;
 await refresh();
+if (taken) { const n = ui.onboard.name; ui.quiz = null; ui.pairAfterName = true; go("name"); toast(`Someone just took ${n}. Here are five more.`); return; }
 go("cabinet");
 if (ui.pendingAdmin) { const code = ui.pendingAdmin; ui.pendingAdmin = null; tryAdmin(code); }
 return;
@@ -588,73 +589,44 @@ ${LIVE && !ui.onboard.signedIn && ui.providers && ui.providers.length ? signinCh
 /* ------------------------------------------------------------------ */
 /* Trail names                                                          */
 /* ------------------------------------------------------------------ */
-// A walker types the name they want to be called, or takes a random one from the six families.
-// The rules here match the server (supabase/migrations/20261204200000_typed_trail_names.sql), which also
-// checks a word list before a name is kept. NAME_MEANINGS covers the random names.
-const NAME_MEANINGS = {
-Heron: "Stands still long enough to see everything first.", Reed: "Bends in every wind and is still standing in the morning.", Marsh: "Where the land and the water stopped arguing.", Sedge: "Grows where other things give up, and keeps its edges.", Rush: "Quiet, and always knows where the water is.",
-Tide: "Comes back every time, on its own schedule.", Shoal: "A thousand small things moving as one.", Kelp: "Holds on in deep water and sways instead of breaking.", Gull: "Goes wherever the wind is interesting.", Brine: "Old salt. Keeps what's worth keeping.",
-Lark: "Sings on the way up, before anyone asked.", Wren: "Small, loud and up before everyone.", Finch: "Notices the seeds everyone else walked past.", Thrush: "Tries the same song a few ways until it's right.", Linnet: "Travels in loose company and never minds the weather.",
-Fern: "Older than the trees, and unhurried about it.", Moss: "Grows a little every day on whatever holds still.", Lichen: "Two things that decided to be one.", Bracken: "Turns copper in autumn and comes back every spring.", Sorrel: "Small leaves with a sharp taste.",
-Comet: "A long way out, and always coming back.", Orbit: "Takes the same loop and sees it new each time.", Nova: "Suddenly much brighter than anyone expected.", Drift: "Gets there without ever deciding to.", Halo: "The ring of light you only see from a distance.",
-Ember: "Still warm long after the fire.", Flint: "Plain stone that makes the spark.", Cinder: "What's left after the burning, still glowing.", Tinder: "Catches easily and gets things going.", Spark: "Small, quick and starts everything."
-};
-const FAMILY_WORDS = ["marsh", "sea", "songbird", "woodland", "night sky", "firelight"];
-const HANDLE_WORDS = ["insta", "ig", "snap", "kik", "discord", "telegram", "twitter", "facebook", "fb", "venmo", "paypal", "zelle", "email", "yahoo", "icloud", "dm", "dms", "www", "http", "https", "com", "dot"];
-const HANDLE_PARTS = ["instagram", "snapchat", "onlyfans", "whatsapp", "tiktok", "cashapp", "gmail", "hotmail"];
-const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-const cleanName = (raw) => String(raw || "").trim().replace(/\s+/g, " ");
-const NAME_PROBLEMS = {
-length: "A trail name is 2 to 16 characters.",
-characters: "Use letters and spaces only.",
-handle: "Leave out app names and handles, so this name is the only thing your Trailmate sees.",
-numbers: "Leave out spelled-out numbers.",
-blocked: "That name can't be used here. Try another."
-};
-// null when the name is fine, otherwise a key of NAME_PROBLEMS.
-function nameProblem(raw) {
-const c = cleanName(raw);
-if (c.length < 2 || c.length > 16) return "length";
-if (!/^\p{L}+( \p{L}+)*$/u.test(c)) return "characters";
-const low = c.toLowerCase().normalize("NFD").replace(/\p{M}/gu, ""), words = low.split(" "), squashed = low.replace(/ /g, "");
-if (words.filter((w) => NUMBER_WORDS.includes(w)).length >= 2) return "numbers";
-if (words.some((w) => HANDLE_WORDS.includes(w)) || HANDLE_PARTS.some((h) => squashed.includes(h))) return "handle";
-return null;
+// A walker picks one of five names, each made of a word from NAME_FIRST and one from NAME_SECOND (data.js).
+// The server accepts exactly the names those lists can make.
+// Five names nobody has, from the server; the lists alone if it can't be reached.
+function loadNames() {
+const z = ui.quiz;
+if (z.loading) return;
+z.loading = true;
+API().then((api) => api.trailNameChoices()).then((n) => n.length === 5 ? n : fiveNames(), () => fiveNames())
+.then((n) => { if (ui.quiz === z) { z.options = n; z.loading = false; render(); } });
 }
-function randomName(not) { const all = FAMILIES.flat().filter((n) => n !== not); const name = all[Math.floor(Math.random() * all.length)]; return { name, family: FAMILIES.findIndex((f) => f.includes(name)), random: true }; }
+function fiveNames() {
+const pick = (L) => L[Math.floor(Math.random() * L.length)], out = new Set();
+while (out.size < 5) out.add(`${pick(NAME_FIRST)} ${pick(NAME_SECOND)}`);
+return [...out];
+}
 async function keepTrailName(name) {
 if (!S.onboarded) { ui.onboard.name = name; go("age"); return; }
 ui.naming = true; softRender();
-try { const api = await API(); await api.setTrailName(name); ui.quiz = null; await refresh(); go("settings"); toast(`You're ${name} from now on.`); }
+try {
+const api = await API(); await api.setTrailName(name); ui.quiz = null;
+if (ui.pairAfterName) { ui.pairAfterName = false; await api.requestPair(); await refresh(); go("cabinet"); toast(`You're ${name}.`); }
+else { await refresh(); go("settings"); toast(`You're ${name} from now on.`); }
+}
 catch (err) {
-const m = (err && err.message) || "", p = (m.match(/trail name not allowed: (\w+)/) || [])[1];
-if (p && ui.quiz) ui.quiz.err = NAME_PROBLEMS[p] || NAME_PROBLEMS.blocked;
-else toast(/walking with someone/.test(m) ? "Your name can change between legs, not while you're walking with someone." : "Elsewhere couldn't save that just now. Try again.");
+const m = (err && err.message) || "";
+if (/trail name taken/.test(m)) { ui.quiz = null; ui.naming = false; render(); toast(`Someone just took ${name}. Here are five more.`); return; }
+toast(/walking with someone/.test(m) ? "Your name can change between legs, not while you're walking with someone." : "Elsewhere couldn't save that just now. Try again.");
 }
 ui.naming = false; softRender();
 }
 function viewName() {
-const z = ui.quiz || (ui.quiz = { typed: ui.onboard.name || "" });
-const back = S.onboarded ? "settings" : "welcome";
-if (z.result) {
-const r = z.result, kin = FAMILIES[r.family].filter((n) => n !== r.name);
-return `<main class="page onboard"><button class="back" data-act="quizback">${icon("back", 18)}Back</button>
-<p class="mono accent">DRAWN AT RANDOM</p><h1 class="display">${esc(r.name)}</h1>
-<p class="lead">${esc(NAME_MEANINGS[r.name] || "")}</p>
-<p class="sub">One of the ${FAMILY_WORDS[r.family]} names, with ${kin.slice(0, -1).join(", ")} and ${kin[kin.length - 1]}. It's the only name your Trailmate ever knows you by.</p>
-<button class="btn primary" data-act="quizkeep" ${ui.naming ? "disabled" : ""}>Walk as ${esc(r.name)}</button>
-<div class="tools"><button class="pill" data-act="quizother">Draw another</button><button class="pill" data-act="quizback">Type my own</button></div></main>`;
-}
-const c = cleanName(z.typed), bad = z.typed ? nameProblem(z.typed) : "length";
-const shown = z.err || (z.typed && bad && bad !== "length" ? NAME_PROBLEMS[bad] : "");
+const z = ui.quiz || (ui.quiz = {});
+if (!z.options) loadNames();
+const back = ui.pairAfterName ? "cabinet" : S.onboarded ? "settings" : "welcome";
 return `<main class="page onboard"><button class="back" data-act="go" data-to="${back}">${icon("back", 18)}Back</button>
-<p class="mono accent">YOUR TRAIL NAME</p><h1 class="display sm">What should your Trailmate call you?</h1>
-<p class="lead">This is the only name your Trailmate will ever know you by, so pick whatever you'd like to be called out here.</p>
-<input id="trailname" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your trail name" value="${esc(z.typed || "")}">
-<p class="sub small">Letters and spaces, 2 to 16 characters.</p>
-<p class="sub small" id="nameerr" ${shown ? "" : "hidden"}>${esc(shown)}</p>
-<button class="btn primary" id="namekeep" data-act="namekeep" ${bad || ui.naming ? "disabled" : ""}>${ui.naming ? "Checking…" : bad ? "Walk as…" : `Walk as ${esc(c)}`}</button>
-<button class="link small center" data-act="quizrandom">Give me a random name</button></main>`;
+<p class="mono accent">YOUR TRAIL NAME</p><h1 class="display sm">Pick the name your Trailmate will know you by.</h1>
+${!z.options ? `<p class="lead">Finding names…</p>` : z.options.map((n, k) => `<button class="choice${z.pick === k ? " on" : ""}" data-act="namepick" data-id="${k}" aria-pressed="${z.pick === k}"><span class="c-title">${esc(n)}</span></button>`).join("")}
+<button class="btn primary" data-act="namekeep" ${!z.options || z.pick == null || ui.naming ? "disabled" : ""}>${!z.options || z.pick == null ? "Walk as…" : `Walk as ${esc(z.options[z.pick])}`}</button></main>`;
 }
 /* ------------------------------------------------------------------ */
 /* Signing in                                                           */
@@ -1501,12 +1473,6 @@ if (e.target.id === "lettertext") ui.draft = e.target.value;
 if (e.target.id === "emailaddr") ui.email = { ...(ui.email || {}), address: e.target.value.trim() };
 if (e.target.id === "emailcode") ui.email = { ...(ui.email || {}), code: e.target.value.replace(/\s/g, "") };
 if (e.target.id === "legname") ui.legName = e.target.value;
-if (e.target.id === "trailname" && ui.quiz) {
-const z = ui.quiz; z.typed = e.target.value; z.err = "";
-const bad = nameProblem(z.typed), btn = document.getElementById("namekeep"), msg = document.getElementById("nameerr");
-if (btn) { btn.disabled = !!bad; btn.textContent = bad ? "Walk as…" : `Walk as ${cleanName(z.typed)}`; }
-if (msg) { const t = bad && bad !== "length" ? NAME_PROBLEMS[bad] : ""; msg.textContent = t; msg.hidden = !t; }
-}
 if (e.target.id === "reportnote" && ui.sheet) ui.sheet.note = e.target.value;
 });
 app.addEventListener("change", (e) => {
@@ -1523,24 +1489,9 @@ switch (a) {
 case "go": if (id === undefined) go(b.dataset.to); break;
 case "back": route = route.from && route.from.name !== route.name ? route.from : { name: "cabinet" }; ui.sheet = null; render(); break;
 case "ob-age": go("name"); break;
-case "renamequiz": ui.quiz = { typed: "" }; go("name"); break;
-case "quizrandom": ui.quiz = { typed: (ui.quiz && ui.quiz.typed) || "", result: randomName() }; go("name"); break;
-case "quizother": ui.quiz.result = randomName(ui.quiz.result.name); go("name"); break;
-case "quizback": ui.quiz.result = null; go("name"); break;
-case "namekeep": {
-const z = ui.quiz, name = cleanName(z.typed), bad = nameProblem(name);
-if (bad) { z.err = NAME_PROBLEMS[bad]; softRender(); break; }
-if (LIVE) {
-ui.naming = true; softRender();
-let problem;
-try { const api = await API(); problem = await api.checkTrailName(name); }
-catch (err) { ui.naming = false; z.err = "Elsewhere couldn't check that name just now. Try again."; softRender(); break; }
-ui.naming = false;
-if (problem) { z.err = NAME_PROBLEMS[problem] || NAME_PROBLEMS.blocked; softRender(); break; }
-}
-await keepTrailName(name); break;
-}
-case "quizkeep": await keepTrailName(ui.quiz.result.name); break;
+case "renamequiz": ui.quiz = null; go("name"); break;
+case "namepick": ui.quiz.pick = Number(id); render(); break;
+case "namekeep": { const z = ui.quiz; if (z && z.pick != null) await keepTrailName(z.options[z.pick]); break; }
 case "ob-start": if (LIVE) { await askMotion(); joinLive(); } else go("start"); break;
 case "joinlive": await askMotion(); joinLive(); break;
 case "signin": {

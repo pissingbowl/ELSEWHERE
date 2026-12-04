@@ -113,26 +113,28 @@ if (!res.ok) throw new Error("join failed");
 const { email, password } = await res.json();
 localStorage.setItem(ACCT, JSON.stringify({ email, password }));
 await rpc("ensure_walker", { terms: TERMS });
-if (name) await setTrailName(name).catch(() => {});
+// A name someone took while this walker was signing up: leave them unpaired and let them pick again.
+if (name && (await keepName(name)) === "taken") return "taken";
 await rpc("request_pair");
 }
-// A name the walker typed, or a random draw they kept. Changes only between legs.
-export const setTrailName = (name) => rpc("set_trail_name", { name });
-// Checks a typed name against the server's rules before the walker moves on, with or without an account.
-// Resolves to null when the name is fine, otherwise a reason (length, characters, handle, numbers, blocked).
-export async function checkTrailName(name) {
-const { data, error } = await sb.rpc("trail_name_ok", { name });
+const keepName = (name) => setTrailName(name).then(() => null, (err) => (/trail name taken/.test((err && err.message) || "") ? "taken" : null));
+// Five names no walker has yet, offered before sign-in.
+export async function trailNameChoices() {
+const { data, error } = await sb.rpc("trail_name_choices");
 if (error) throw error;
-return data || null;
+return data || [];
 }
+export const requestPair = () => rpc("request_pair");
+// The name the walker picked from five. Changes only between legs.
+export const setTrailName = (name) => rpc("set_trail_name", { name });
 // Start the walk for whoever is signed in: an account kept on this phone, or one signed in with a provider.
 // agreed: they confirmed they're 18 or older and agreed to the Terms on this visit.
 export async function start(agreed, name) {
-if (account()) { if (name) await setTrailName(name).catch(() => {}); return; }
+if (account()) return name ? keepName(name) : null;
 const { data } = await sb.auth.getSession();
-if (!data.session) { if (!agreed) throw new SignedOut("not signed in"); await join(name); return; }
+if (!data.session) { if (!agreed) throw new SignedOut("not signed in"); return join(name); }
 await rpc("ensure_walker", agreed ? { terms: TERMS, adult: true } : {});
-if (name) await setTrailName(name).catch(() => {});
+return name ? keepName(name) : null;
 }
 export async function state() {
 let st = await rpc("my_state", { tz: zone() });
