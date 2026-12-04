@@ -16,10 +16,8 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		A64E5FCC0A3E41C6ACBD3651 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0823BDC416A45E09C19C661 /* MainViewController.swift */; };
-		ADB5D18CDC6843CA807AF134 /* WalkAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C3267FA6A6A4B5EA08BC770 /* WalkAttributes.swift */; };
 		17BDD456A2F54E99A7EAF17F /* HealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC2938B146584098A2B40C87 /* HealthPlugin.swift */; };
 		A0224D68F4284E3587A95FFB /* KeeperPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 243891DEE54440A0A84A2234 /* KeeperPlugin.swift */; };
-		F2BE6AB2058A4C51B295F437 /* WalkActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 809CE1766EDE4755962BC24E /* WalkActivityPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -34,10 +32,8 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		B0823BDC416A45E09C19C661 /* MainViewController.swift */ = {isa = PBXFileReference; name = "MainViewController.swift"; path = "MainViewController.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; includeInIndex = 0; };
-		8C3267FA6A6A4B5EA08BC770 /* WalkAttributes.swift */ = {isa = PBXFileReference; name = "WalkAttributes.swift"; path = "WalkAttributes.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; includeInIndex = 0; };
 		EC2938B146584098A2B40C87 /* HealthPlugin.swift */ = {isa = PBXFileReference; name = "HealthPlugin.swift"; path = "Plugins/HealthPlugin.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; includeInIndex = 0; };
 		243891DEE54440A0A84A2234 /* KeeperPlugin.swift */ = {isa = PBXFileReference; name = "KeeperPlugin.swift"; path = "Plugins/KeeperPlugin.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; includeInIndex = 0; };
-		809CE1766EDE4755962BC24E /* WalkActivityPlugin.swift */ = {isa = PBXFileReference; name = "WalkActivityPlugin.swift"; path = "Plugins/WalkActivityPlugin.swift"; sourceTree = "<group>"; fileEncoding = 4; lastKnownFileType = sourcecode.swift; includeInIndex = 0; };
 		99F5576D2745425D91C7B789 /* App.entitlements */ = {isa = PBXFileReference; name = "App.entitlements"; path = "App.entitlements"; sourceTree = "<group>"; lastKnownFileType = text; includeInIndex = 0; };
 		13596AEB3C7949C8A2D0763D /* Elsewhere.storekit */ = {isa = PBXFileReference; name = "Elsewhere.storekit"; path = "Elsewhere.storekit"; sourceTree = "<group>"; lastKnownFileType = text; includeInIndex = 0; };
 /* End PBXFileReference section */
@@ -83,10 +79,8 @@
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 				B0823BDC416A45E09C19C661 /* MainViewController.swift */,
-				8C3267FA6A6A4B5EA08BC770 /* WalkAttributes.swift */,
 				EC2938B146584098A2B40C87 /* HealthPlugin.swift */,
 				243891DEE54440A0A84A2234 /* KeeperPlugin.swift */,
-				809CE1766EDE4755962BC24E /* WalkActivityPlugin.swift */,
 				99F5576D2745425D91C7B789 /* App.entitlements */,
 				13596AEB3C7949C8A2D0763D /* Elsewhere.storekit */,
 			);
@@ -176,10 +170,8 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				A64E5FCC0A3E41C6ACBD3651 /* MainViewController.swift in Sources */,
-				ADB5D18CDC6843CA807AF134 /* WalkAttributes.swift in Sources */,
 				17BDD456A2F54E99A7EAF17F /* HealthPlugin.swift in Sources */,
 				A0224D68F4284E3587A95FFB /* KeeperPlugin.swift in Sources */,
-				F2BE6AB2058A4C51B295F437 /* WalkActivityPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

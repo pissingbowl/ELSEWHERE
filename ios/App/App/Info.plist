@@ -30,8 +30,6 @@
 	<string>Main</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Elsewhere reads today's steps and walking distance, so your miles count toward your walk without a Shortcut.</string>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIRequiredDeviceCapabilities</key>

@@ -7,6 +7,5 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(HealthPlugin())
         bridge?.registerPluginInstance(KeeperPlugin())
-        bridge?.registerPluginInstance(WalkActivityPlugin())
     }
 }

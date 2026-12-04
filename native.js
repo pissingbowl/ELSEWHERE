@@ -1,11 +1,10 @@
 // The iPhone app's native parts, reached through Capacitor. On the web (and in any browser) none of this
 // runs: isNative() is false, every function returns null or does nothing, and the Capacitor code is never loaded.
 //
-// Four native plugins sit behind this file. Three are written for Elsewhere (ios/App/App/Plugins) and one is
+// Three native plugins sit behind this file. Two are written for Elsewhere (ios/App/App/Plugins) and one is
 // Capacitor's own push plugin:
 //   ElsewhereHealth  today's steps and walking distance from Apple Health
 //   Keeper           the Keeper subscription and lifetime purchase through StoreKit 2, with Restore Purchases
-//   WalkActivity     the Walk now Live Activity on the Lock Screen and in the Dynamic Island
 //   PushNotifications  nods arriving while the app is closed
 
 // The App Store product IDs. They must match App Store Connect and ios/App/App/Elsewhere.storekit.
@@ -26,7 +25,6 @@ async function P() {
     plugins = import("./vendor/capacitor.js").then(({ registerPlugin, PushNotifications }) => ({
       Health: registerPlugin("ElsewhereHealth"),
       Keeper: registerPlugin("Keeper"),
-      Walk: registerPlugin("WalkActivity"),
       Push: PushNotifications,
     })).catch(() => null);
   }
@@ -80,31 +78,6 @@ export async function keeperRestore() {
 export async function keeperManage() {
   const p = await P(); if (!p) return false;
   try { await p.Keeper.manage(); return true; } catch (err) { return false; }
-}
-
-// Walk now Live Activity -------------------------------------------------------------------------------
-let walkOn = false, lastPush = 0;
-export async function walkActivityStart(you, them) {
-  const p = await P(); if (!p) return;
-  try { await p.Walk.start({ you: you || "You", them: them || "" }); walkOn = true; lastPush = 0; } catch (err) { walkOn = false; }
-}
-// Called as often as the walk screen likes; sends at most one update every 15 seconds, or at once when forced
-// (a nod), because iOS limits how often a Live Activity can change.
-export async function walkActivityUpdate(s, force = false) {
-  if (!walkOn) return;
-  const t = Date.now();
-  if (!force && t - lastPush < 15000) return;
-  lastPush = t;
-  const p = await P(); if (!p) return;
-  try {
-    await p.Walk.update({ them: s.them || "", mySteps: Math.round(s.mySteps || 0), theirSteps: Math.round(s.theirSteps || 0), nodsIn: s.nodsIn || 0, nodsOut: s.nodsOut || 0 });
-  } catch (err) { /* the activity was dismissed */ }
-}
-export async function walkActivityEnd(s) {
-  if (!walkOn) return;
-  walkOn = false;
-  const p = await P(); if (!p) return;
-  try { await p.Walk.end({ mySteps: Math.round((s && s.mySteps) || 0), theirSteps: Math.round((s && s.theirSteps) || 0) }); } catch (err) { /* already gone */ }
 }
 
 // Push notifications for nods ----------------------------------------------------------------------------

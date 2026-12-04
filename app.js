@@ -996,17 +996,16 @@ const t = Date.now();
 if (srvWalk()) {
 S.liveWalk = { srv: true, kind: null, name: null, startedAt: t, pairedAt: t, mySteps: 0, theirSteps: 0, src: "pending", lastT: t, shown: true,
 matchId: null, theirNodsSeen: 0, rec: null, recAt: 0, recNodsDone: 0, recEnded: false, out: S.walkOut || 0, gone: null, nextBeat: t + 8000 };
-save(); requestWake(); go("walk"); native.walkActivityStart(youName(), null); walkNowOpen(); return;
+save(); requestWake(); go("walk"); walkNowOpen(); return;
 }
 S.liveWalk = { ...pickPartner(), startedAt: t, pairedAt: t + 1500, mySteps: 0, src: "pending", lastT: t, shown: false,
 nextNod: t + 1500 + (35 + Math.random() * 45) * 1000, nodBackAt: 0, theirWalkNods: 0, recNodsDone: 0, recEnded: false };
-save(); requestWake(); go("walk"); native.walkActivityStart(youName(), S.liveWalk.name);
+save(); requestWake(); go("walk");
 }
 function incomingNod(text, pair, walkId) {
 const L = S.liveWalk;
 logNod("them", L ? L.name : themName(), { pair, walk: walkId || null });
 showNodIn(text);
-if (L) native.walkActivityUpdate({ them: L.name, mySteps: L.mySteps, theirSteps: L.theirSteps, nodsIn: nodsInWalk("them"), nodsOut: nodsInWalk("you") }, true);
 if (["walk", "together"].includes(route.name)) { route.keepScroll = true; render(); route.keepScroll = false; }
 }
 function showNodIn(text) {
@@ -1017,7 +1016,6 @@ try { if (navigator.vibrate) navigator.vibrate([20, 70, 20]); } catch (err) { /*
 }
 let lastWalkSave = 0;
 function walkLoop() {
-if (S.liveWalk) { const L = S.liveWalk; native.walkActivityUpdate({ them: L.name, mySteps: L.mySteps, theirSteps: L.theirSteps, nodsIn: nodsInWalk("them"), nodsOut: nodsInWalk("you") }); }
 const L = S.liveWalk; if (!L || !WALK_NOW) return;
 if (L.srv) return srvWalkLoop(L);
 const t = Date.now(), dt = Math.min(5, Math.max(0, (t - L.lastT) / 1000)); L.lastT = t;
@@ -1061,7 +1059,6 @@ function endLiveWalk() {
 const L = S.liveWalk; if (!L) return;
 const steps = Math.round(L.mySteps), mins = Math.max(1, Math.round((Date.now() - (L.srv ? L.startedAt : L.pairedAt)) / 60000));
 if (steps > 0) logMiles(milesFor(steps));
-native.walkActivityEnd(L);
 if (L.srv) API().then((api) => api.walkNowEnd(steps)).catch(() => { /* the server closes a quiet walk on its own */ });
 S.walks.push({ at: now(), name: L.name || L.gone || null, kind: L.kind, steps, theirs: Math.round(L.theirSteps), mins, sent: nodsInWalk("you"), got: nodsInWalk("them"), left: false, walkId: L.srv ? L.walkId || null : undefined });
 if (S.walks.length > 100) S.walks = S.walks.slice(-100);
@@ -1718,7 +1715,6 @@ case "walkprev": S.walkPreview = id || null; save(); route.keepScroll = true; re
 case "nod": {
 const L = S.liveWalk; if (!L || !L.name || !nodsLeft()) break;
 logNod("you", L.name, { walk: L.startedAt, pair: L.kind === "elsewhere" });
-native.walkActivityUpdate({ them: L.name, mySteps: L.mySteps, theirSteps: L.theirSteps, nodsIn: nodsInWalk("them"), nodsOut: nodsInWalk("you") }, true);
 if (L.srv) { S.sentToday = (S.sentToday || 0) + 1; save(); route.keepScroll = true; render(); route.keepScroll = false; const nb2 = app.querySelector(".nod-btn"); if (nb2) nb2.classList.add("pop"); toast(`You nodded at ${L.name}.`); srvNod(L); break; }
 if (L.kind !== "recorded" && Math.random() < 0.65) L.nodBackAt = Date.now() + (6 + Math.random() * 14) * 1000;
 save(); route.keepScroll = true; render(); route.keepScroll = false;

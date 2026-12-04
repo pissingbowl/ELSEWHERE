@@ -1,9 +1,10 @@
 // Elsewhere: sends "X nodded at you." to the other walker's iPhone when a nod is saved.
-// NOT DEPLOYED. Called by two Database Webhooks (inserts on public.nods and public.live_nods), never by the app.
+// NOT DEPLOYED. Called by a Database Webhook (inserts on public.nods), never by the app. Trailmate nods only:
+// Walk now is parked (Dec 4), so its nods (public.live_nods) send nothing.
 // Deploy with verify_jwt off; the webhook proves itself with the x-push-secret header instead.
 //
 // Secrets (Supabase > Edge Functions > Secrets), all from the Apple Developer account:
-//   PUSH_HOOK_SECRET  any long random string, also set as the webhooks' x-push-secret header
+//   PUSH_HOOK_SECRET  any long random string, also set as the webhook's x-push-secret header
 //   APNS_KEY_ID       the key's ID (Certificates, Identifiers & Profiles > Keys, with Apple Push Notifications on)
 //   APNS_TEAM_ID      the team ID
 //   APNS_KEY          the .p8 file's contents, BEGIN/END lines included
@@ -13,7 +14,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
-type Nod = { pair_id?: number; from_a?: boolean; sender?: string; match_id?: number | null; recording_id?: number | null };
+type Nod = { pair_id?: number; from_a?: boolean };
 
 // Who gets the notification, and what it says. Null when nobody should hear about it.
 async function target(table: string, r: Nod): Promise<{ to: string; body: string } | null> {
@@ -21,16 +22,6 @@ async function target(table: string, r: Nod): Promise<{ to: string; body: string
     const { data: p } = await db.from("pairs").select("a, b, a_name, b_name, ended_at").eq("id", r.pair_id).maybeSingle();
     if (!p || p.ended_at) return null;
     return r.from_a ? { to: p.b, body: `${p.a_name} nodded at you.` } : { to: p.a, body: `${p.b_name} nodded at you.` };
-  }
-  if (table === "live_nods" && r.match_id != null) {
-    const { data: m } = await db.from("live_matches").select("a, b, a_name, b_name").eq("id", r.match_id).maybeSingle();
-    if (!m) return null;
-    return r.sender === m.a ? { to: m.b, body: `${m.a_name} nodded at you.` } : { to: m.a, body: `${m.b_name} nodded at you.` };
-  }
-  if (table === "live_nods" && r.recording_id != null) {
-    const { data: w } = await db.from("live_walks").select("walker_id").eq("id", r.recording_id).maybeSingle();
-    if (!w || w.walker_id === r.sender) return null;
-    return { to: w.walker_id, body: "Someone walking with your shared walk nodded at you." };
   }
   return null;
 }
