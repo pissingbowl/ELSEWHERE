@@ -2,6 +2,18 @@
 
 What's been decided, who decided it, and what's still open. Charlie's answers to the CAMINO list (turn 179, Dec 4) are marked **Charlie**. Picks marked **(pick, reversible)** were made overnight on Dec 4, 2026 so work could keep moving; Charlie can reverse any of them. This file feeds the rules doc ("Elsewhere rules") the next time it's updated.
 
+## What Elsewhere is (Charlie, Dec 4). Read this first.
+
+Charlie's words: "the message isn't just that your steps count towards a long walk, it's that another person is doing it with you." And: "the whole point to begin with was to have another person count steps with you."
+
+So the other person is the product. A Trailmate should be plain to see wherever it matters: their trail name, their miles adding to yours, their nods, the cabinet the two of you are filling. Don't shrink them to a footnote or lead with a walker alone.
+
+What's parked is only the live part: Walk now, and watching someone's steps move in real time. Whether the app should ever hint that a Trailmate is out right now belongs to the open thinking session, so neither build it nor write it out of the copy until Charlie decides.
+
+Every step counts the same, and nobody is ranked or made to feel behind.
+
+Claude's and Duet's suggestions in this file are only suggestions. A decision is something Charlie said. When the two disagree, Charlie's words win, and an unclear call waits for him.
+
 ## Latest: Walk now is parked (Charlie, Dec 4, morning)
 
 Charlie's words: "the whole point to begin with was to have another person count steps with you", and Walk now "made it come too close... we don't want that instant live step count thing, at least not right now." Also: "the message isn't just that your steps count towards a long walk, it's that another person is doing it with you." Nods are fine.
