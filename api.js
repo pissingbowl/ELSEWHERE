@@ -116,8 +116,15 @@ await rpc("ensure_walker", { terms: TERMS });
 if (name) await setTrailName(name).catch(() => {});
 await rpc("request_pair");
 }
-// A name from the quiz or a random draw the walker kept. Changes only between legs.
+// A name the walker typed, or a random draw they kept. Changes only between legs.
 export const setTrailName = (name) => rpc("set_trail_name", { name });
+// Checks a typed name against the server's rules before the walker moves on, with or without an account.
+// Resolves to null when the name is fine, otherwise a reason (length, characters, handle, numbers, blocked).
+export async function checkTrailName(name) {
+const { data, error } = await sb.rpc("trail_name_ok", { name });
+if (error) throw error;
+return data || null;
+}
 // Start the walk for whoever is signed in: an account kept on this phone, or one signed in with a provider.
 // agreed: they confirmed they're 18 or older and agreed to the Terms on this visit.
 export async function start(agreed, name) {
