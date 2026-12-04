@@ -78,8 +78,7 @@ b { font-weight: 700; }
 /* Today: the Ink card with your miles in orange and your Trailmate's in blue */
 .card.today { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
 .card.today .sub { color: rgba(255, 255, 255, 0.72); }
-.today > div:nth-child(1) .big { color: var(--sunrise-soft); }
-.today > div:nth-child(2) .big { color: var(--sky-soft); }
+.today .big { color: var(--sunrise-soft); }
 .today .stepcount, .today .health-link { color: var(--daylight); }
 body[data-style="stars"] .card.today { background: #262B57; border-color: #262B57; }
 
@@ -253,12 +252,9 @@ body:has(.landing) {
   .lp-card { border: 2px solid var(--ink); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
   .lp-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
   .lp-row b { margin-left: auto; font-family: var(--serif); font-weight: 700; }
-  .lp-dot { width: 10px; height: 10px; border-radius: 50%; }
-  .lp-dot.you, .lp-bar i.you { background: var(--sunrise); }
-  .lp-dot.them, .lp-bar i.them { background: var(--sky); }
   .lp-bar { display: block; height: 7px; border-radius: 4px; background: #E3E6EC; overflow: hidden; }
   .lp-bar i { display: block; height: 100%; border-radius: 4px; }
-  .lp-bar i.both { background: linear-gradient(90deg, var(--sunrise), var(--sky)); }
+  .lp-bar i.both { background: var(--sunrise); }
   .lp-big { font-family: var(--serif); font-weight: 700; font-size: 18px; line-height: 1.1; }
   .lp-sub { font-size: 13px; color: #5B6075; }
   .lp-toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); white-space: nowrap; padding: 9px 16px; border-radius: 999px; background: var(--sky); color: #FFFFFF; font-weight: 600; font-size: 13px; box-shadow: 0 10px 24px rgba(61, 139, 255, 0.35); animation: lpNod 6s ease-in-out infinite; }
@@ -325,15 +321,9 @@ body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
 
 /* Collective card: two columns while nobody is counted as walking today. */
 .coll-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* Landing phone: one shared bar for the week, your miles and your Trailmate's stacked in it. */
+/* Landing phone: the week is one shared total in one bar. */
 @media (min-width: 900px) {
   .lp-total { font-family: var(--serif); font-weight: 700; font-size: 22px; }
-  .lp-bar.stack { display: flex; gap: 2px; background: #E3E6EC; }
-  .lp-bar.stack i { border-radius: 0; }
-  .lp-bar.stack i:first-child { border-radius: 4px 0 0 4px; }
-  .lp-bar.stack i:last-child { border-radius: 0 4px 4px 0; }
-  .lp-key { font-size: 12px; color: #5B6075; gap: 6px; }
-  .lp-key .lp-dot + .lp-dot { margin-left: 8px; }
 }
 
 /* Landing phone, Dec 4: the cabinet card and the small icon under it step through four milestones, 5 seconds each */
