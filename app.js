@@ -588,8 +588,9 @@ ${LIVE && !ui.onboard.signedIn && ui.providers && ui.providers.length ? signinCh
 /* ------------------------------------------------------------------ */
 /* The name quiz                                                        */
 /* ------------------------------------------------------------------ */
-// Three questions point to one of the six name families, and the answers pick a name in it.
-// Names only ever come from FAMILIES, so nobody types a name of their own and the server checks the same list.
+// Six questions, each with as many answers as fit. Every pick leans toward one or two of the six name families,
+// and the family with the most weight gives the name. Names only ever come from FAMILIES, so nobody types a name
+// of their own and the server checks the same list.
 const NAME_MEANINGS = {
 Heron: "Stands still long enough to see everything first.", Reed: "Bends in every wind and is still standing in the morning.", Marsh: "Where the land and the water stopped arguing.", Sedge: "Grows where other things give up, and keeps its edges.", Rush: "Quiet, and always knows where the water is.",
 Tide: "Comes back every time, on its own schedule.", Shoal: "A thousand small things moving as one.", Kelp: "Holds on in deep water and sways instead of breaking.", Gull: "Goes wherever the wind is interesting.", Brine: "Old salt. Keeps what's worth keeping.",
@@ -599,18 +600,24 @@ Comet: "A long way out, and always coming back.", Orbit: "Takes the same loop an
 Ember: "Still warm long after the fire.", Flint: "Plain stone that makes the spark.", Cinder: "What's left after the burning, still glowing.", Tinder: "Catches easily and gets things going.", Spark: "Small, quick and starts everything."
 };
 const FAMILY_WORDS = ["marsh", "sea", "songbird", "woodland", "night sky", "firelight"];
-// Each answer leans toward families: [family, weight].
+// Each answer leans toward families: [family, weight]. 0 marsh, 1 sea, 2 songbird, 3 woodland, 4 night sky, 5 firelight.
 const QUIZ = [
-{ q: "When do you most like to walk?", a: [["Early, before anyone's up", [[2, 2], [0, 1]]], ["In the middle of the day", [[3, 2], [1, 1]]], ["As it gets dark", [[0, 2], [5, 1]]], ["Late at night", [[4, 2], [5, 1]]]] },
-{ q: "Where would you rather end up?", a: [["By water", [[1, 2], [0, 1]]], ["Under trees", [[3, 2], [2, 1]]], ["Somewhere high, with a view", [[4, 2], [2, 1]]], ["Somewhere warm", [[5, 2], [3, 1]]]] },
-{ q: "What does a walk do for you?", a: [["Clears my head", [[0, 2], [4, 1]]], ["Makes me notice small things", [[3, 2], [2, 1]]], ["Burns something off", [[5, 2], [1, 1]]], ["Keeps me company", [[2, 2], [1, 1]]], ["Lets my mind drift", [[4, 2], [1, 1]]]] }
+{ q: "When do you like to walk?", a: [["Early, before anyone's up", [[2, 2], [0, 1]]], ["In the middle of the day", [[3, 2], [1, 1]]], ["As it gets dark", [[0, 2], [5, 1]]], ["Late at night", [[4, 2], [5, 1]]], ["Whenever I can fit it in", [[1, 2], [2, 1]]]] },
+{ q: "Where would you rather end up?", a: [["By water", [[1, 2], [0, 1]]], ["Under trees", [[3, 2], [2, 1]]], ["Somewhere high, with a view", [[4, 2], [2, 1]]], ["Somewhere warm", [[5, 2], [3, 1]]], ["On a street I've never walked", [[2, 2], [1, 1]]]] },
+{ q: "What weather suits you?", a: [["Clear and cold", [[4, 2], [1, 1]]], ["Light rain", [[0, 2], [3, 1]]], ["Fog rolling in", [[0, 2], [1, 1]]], ["A good wind", [[1, 2], [2, 1]]], ["Sun on my face", [[5, 2], [2, 1]]], ["Fresh snow", [[4, 2], [3, 1]]]] },
+{ q: "What do you like to hear out there?", a: [["Birds", [[2, 2], [3, 1]]], ["Water moving", [[1, 2], [0, 1]]], ["Wind in the leaves", [[3, 2], [0, 1]]], ["Music in my ears", [[5, 2], [2, 1]]], ["The hum of the city", [[5, 2], [1, 1]]], ["Nothing much at all", [[4, 2], [0, 1]]]] },
+{ q: "What comes with you?", a: [["Something warm to drink", [[5, 2], [3, 1]]], ["A camera or my phone for pictures", [[2, 2], [4, 1]]], ["A dog", [[3, 2], [5, 1]]], ["A snack for later", [[3, 2], [2, 1]]], ["Nothing, I like my hands free", [[0, 2], [1, 1]]]] },
+{ q: "What does a walk do for you?", a: [["Clears my head", [[0, 2], [4, 1]]], ["Makes me notice small things", [[3, 2], [2, 1]]], ["Burns something off", [[5, 2], [1, 1]]], ["Keeps me company", [[2, 2], [1, 1]]], ["Lets my mind drift", [[4, 2], [1, 1]]], ["Wakes me up", [[2, 2], [5, 1]]]] }
 ];
+const quizPicks = (answers, i) => (Array.isArray(answers[i]) ? answers[i] : answers[i] == null ? [] : [answers[i]]);
 function quizName(answers, turn = 0) {
 const score = [0, 0, 0, 0, 0, 0];
-answers.forEach((k, i) => QUIZ[i].a[k][1].forEach(([f, w]) => { score[f] += w; }));
-const tie = QUIZ[2].a[answers[2]][1][0][0];
-const best = Math.max(...score), fam = score[tie] === best ? tie : score.indexOf(best);
-const names = FAMILIES[fam], seed = answers.reduce((x, k, i) => x + k * (i + 3), 0);
+let seed = 0;
+QUIZ.forEach((Q, i) => quizPicks(answers, i).forEach((k) => { Q.a[k][1].forEach(([f, w]) => { score[f] += w; }); seed += (k + 1) * (i + 3); }));
+// A tie goes to the family that the last question's first pick leans toward most.
+const last = quizPicks(answers, QUIZ.length - 1), tie = last.length ? QUIZ[QUIZ.length - 1].a[last[0]][1][0][0] : -1;
+const best = Math.max(...score), fam = tie >= 0 && score[tie] === best ? tie : score.indexOf(best);
+const names = FAMILIES[fam];
 return { name: names[(seed + turn) % names.length], family: fam };
 }
 function randomName(not) { const all = FAMILIES.flat().filter((n) => n !== not); const name = all[Math.floor(Math.random() * all.length)]; return { name, family: FAMILIES.findIndex((f) => f.includes(name)), random: true }; }
@@ -626,10 +633,12 @@ return `<main class="page onboard"><button class="back" data-act="quizback">${ic
 <button class="btn primary" data-act="quizkeep" ${ui.naming ? "disabled" : ""}>Walk as ${esc(r.name)}</button>
 <div class="tools"><button class="pill" data-act="quizother">${r.random ? "Draw another" : `Another ${FAMILY_WORDS[r.family]} name`}</button><button class="pill" data-act="quizagain">Take the quiz${z.answers.length ? " again" : ""}</button></div></main>`;
 }
-const Q = QUIZ[z.step];
+const Q = QUIZ[z.step], picks = quizPicks(z.answers, z.step), lastStep = z.step === QUIZ.length - 1;
 return `<main class="page onboard"><button class="back" data-act="${z.step ? "quizprev" : "go"}" data-to="${back}">${icon("back", 18)}Back</button>
 <p class="mono accent">YOUR TRAIL NAME · ${z.step + 1} OF ${QUIZ.length}</p><h1 class="display sm">${esc(Q.q)}</h1>
-${Q.a.map(([label], k) => `<button class="choice${z.answers[z.step] === k ? " on" : ""}" data-act="quizpick" data-id="${k}"><span class="c-title">${esc(label)}</span></button>`).join("")}
+<p class="sub">Pick as many as fit.</p>
+${Q.a.map(([label], k) => `<button class="choice${picks.includes(k) ? " on" : ""}" data-act="quizpick" data-id="${k}" aria-pressed="${picks.includes(k)}"><span class="c-title">${esc(label)}</span></button>`).join("")}
+<button class="btn primary" data-act="quiznext" ${picks.length ? "" : "disabled"}>${lastStep ? "Find my name" : "Next"}</button>
 <button class="link small center" data-act="quizrandom">Skip it and give me a random name</button></main>`;
 }
 /* ------------------------------------------------------------------ */
@@ -1495,7 +1504,12 @@ case "back": route = route.from && route.from.name !== route.name ? route.from :
 case "ob-age": ui.quiz = ui.onboard.name ? ui.quiz : null; go("name"); break;
 case "renamequiz": ui.quiz = null; go("name"); break;
 case "quizpick": {
-const z = ui.quiz; z.answers[z.step] = Number(id); z.answers.length = z.step + 1;
+const z = ui.quiz, k = Number(id), picks = quizPicks(z.answers, z.step);
+z.answers[z.step] = picks.includes(k) ? picks.filter((x) => x !== k) : [...picks, k];
+render(); break;
+}
+case "quiznext": {
+const z = ui.quiz; if (!quizPicks(z.answers, z.step).length) break;
 if (z.step < QUIZ.length - 1) z.step++; else { z.turn = 0; z.result = quizName(z.answers); }
 go("name"); break;
 }
