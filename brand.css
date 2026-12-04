@@ -247,7 +247,7 @@ body:has(.landing) {
   .landing .landing-main { margin: 0; }
   .landing-hero { font-size: 46px; }
   .landing-phone { display: block; width: 300px; padding: 12px; border-radius: 44px; background: var(--ink); box-shadow: 0 30px 60px rgba(20, 22, 43, 0.28); transform: rotate(2deg); }
-  .lp-screen { position: relative; height: 580px; border-radius: 34px; background: #FFFFFF; color: var(--ink); padding: 30px 18px 16px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; font-family: var(--sans); }
+  .lp-screen { position: relative; height: 580px; border-radius: 34px; background: #FFFFFF; color: var(--ink); padding: 44px 18px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: var(--sans); }
   .lp-mono { font-size: 10px; letter-spacing: 0.08em; color: #5B6075; }
   .lp-title { font-family: var(--serif); font-weight: 800; font-size: 24px; line-height: 1.05; letter-spacing: -0.03em; }
   .lp-card { border: 2px solid var(--ink); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
@@ -261,7 +261,9 @@ body:has(.landing) {
   .lp-bar i.both { background: linear-gradient(90deg, var(--sunrise), var(--sky)); }
   .lp-big { font-family: var(--serif); font-weight: 700; font-size: 18px; line-height: 1.1; }
   .lp-sub { font-size: 13px; color: #5B6075; }
+  .lp-toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); white-space: nowrap; padding: 9px 16px; border-radius: 999px; background: var(--sky); color: #FFFFFF; font-weight: 600; font-size: 13px; box-shadow: 0 10px 24px rgba(61, 139, 255, 0.35); animation: lpNod 6s ease-in-out infinite; }
 }
+@keyframes lpNod { 0%, 12% { opacity: 0; transform: translate(-50%, -14px); } 20%, 70% { opacity: 1; transform: translate(-50%, 0); } 80%, 100% { opacity: 0; transform: translate(-50%, -8px); } }
 /* The second wave of styles (looks.js): ornaments, lava lamps, kites, paper boats, gardens and hourglasses. */
 body[data-style="ornaments"] { --bg: #FFF1EC; --line: #F6D5CB; }
 body[data-style="lava"] { --bg: #FFF2E8; --line: #F5D6C2; --accent: var(--bloom); --accent-text: #B0125A; }
@@ -333,22 +335,13 @@ body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
   .lp-key { font-size: 12px; color: #5B6075; gap: 6px; }
   .lp-key .lp-dot + .lp-dot { margin-left: 8px; }
 }
-/* Landing phone, Dec 4 revision: a first visitor's first look. The Eiffel Tower fills from the base to the
-   top as your steps add up, on a gentle loop; the Trailmate is one quiet line. Nothing on it is live. */
+
+/* Landing phone, Dec 4: a small Eiffel Tower icon fills in the blank space under the cards */
 @media (min-width: 900px) {
-  .lp-stage { position: relative; flex: 1 1 auto; min-height: 220px; border-radius: 16px; background: linear-gradient(180deg, #EAF3FF, #FFFFFF 85%); overflow: hidden; }
-  .lp-stage svg { position: absolute; left: 0; right: 0; top: 14px; bottom: 6px; width: 100%; height: calc(100% - 20px); }
-  .lp-stage-tag { position: absolute; top: 10px; right: 12px; font-size: 10px; letter-spacing: 0.06em; color: #5B6075; }
-  .lp-tower-line { fill: none; stroke: var(--ink); stroke-width: 0.8; stroke-linejoin: round; }
-  .lp-rise { transform-box: fill-box; transform-origin: 50% 100%; animation: lpRise 8s cubic-bezier(0.45, 0, 0.3, 1) infinite; }
-  .lp-top { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: var(--ink); color: #FFFFFF; font-size: 11px; font-weight: 600; opacity: 0; animation: lpTop 8s ease-in-out infinite; }
-  .lp-next { display: flex; align-items: baseline; gap: 8px; padding-top: 10px; border-top: 1px solid #E3E6EC; font-size: 13px; }
-  .lp-quiet { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5B6075; }
-  .lp-quiet .lp-dot { flex: 0 0 8px; width: 8px; height: 8px; }
+  .lp-icon { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .lp-icon-fill { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.82); animation: lpFill 7s ease-in-out infinite; }
+  @keyframes lpFill { 0% { transform: scaleY(0); } 70%, 90% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
 }
-@keyframes lpRise { 0% { transform: scaleY(0); opacity: 1; } 68% { transform: scaleY(1); opacity: 1; } 90% { transform: scaleY(1); opacity: 1; } 96% { transform: scaleY(1); opacity: 0; } 97% { transform: scaleY(0); opacity: 0; } 100% { transform: scaleY(0); opacity: 1; } }
-@keyframes lpTop { 0%, 68% { opacity: 0; transform: translate(-50%, 6px); } 74%, 88% { opacity: 1; transform: translate(-50%, 0); } 94%, 100% { opacity: 0; transform: translate(-50%, 0); } }
-@media (prefers-reduced-motion: reduce) {
-  .lp-rise { animation: none; transform: none; }
-  .lp-top { animation: none; opacity: 1; }
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .lp-icon-fill { animation: none; transform: scaleY(0.82); }
 }

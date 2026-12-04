@@ -553,16 +553,13 @@ function oneTagline(html) { return html.replace(`<p class="welcome-line">${TAGLI
 function landingPhone() {
 const bar = (pct, cls) => `<span class="lp-bar"><i class="${cls}" style="width:${pct}%"></i></span>`;
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
-<p class="lp-mono">YOUR WALK</p><p class="lp-title">Your steps, up the Eiffel Tower</p>
-<div class="lp-stage"><span class="lp-stage-tag">1,083 ft</span>
-<svg viewBox="20 0 60 98" preserveAspectRatio="xMidYMax meet"><defs><clipPath id="lpTower"><path d="M48.5 4H51.5L53 18L56 40L62 62L74 94H62Q56 78 50 76Q44 78 38 94H26L38 62L44 40L47 18Z M38 60H62V64H38Z M43 38H57V41H43Z"/></clipPath>
-<linearGradient id="lpFill" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A1F"/><stop offset="1" stop-color="#FFD23F"/></linearGradient></defs>
-<g clip-path="url(#lpTower)"><rect x="20" y="0" width="60" height="98" fill="#E3E6EC"/><rect class="lp-rise" x="20" y="4" width="60" height="90" fill="url(#lpFill)"/></g>
-<path class="lp-tower-line" d="M48.5 4H51.5L53 18L56 40L62 62L74 94H62Q56 78 50 76Q44 78 38 94H26L38 62L44 40L47 18Z M38 60H62V64H38Z M43 38H57V41H43Z"/></svg>
-<span class="lp-top">Top reached. A postcard is on its way.</span></div>
-<p class="lp-sub">Your phone counts every step, and the tower fills as you walk. About 450 steps take you from the ground to the top.</p>
-<p class="lp-next"><span class="lp-mono">NEXT</span>Down to the Titanic, 2.4 mi</p>
-<p class="lp-quiet"><span class="lp-dot them"></span>Reed, a stranger somewhere else, is on this walk too.</p></div></aside>`;
+<p class="lp-mono">DAY 12 · TOGETHER</p><p class="lp-title">Reed's out walking too</p>
+<div class="lp-card"><p class="lp-mono">TOGETHER THIS WEEK</p>
+<p class="lp-row lp-total">26 mi<b></b></p><span class="lp-bar stack"><i class="you" style="width:44%"></i><i class="them" style="width:36%"></i></span>
+<p class="lp-row lp-key"><span class="lp-dot you"></span>You<span class="lp-dot them"></span>Reed</p></div>
+<div class="lp-card"><p class="lp-mono">IN THE CABINET</p><p class="lp-big">Up the Eiffel Tower</p><p class="lp-sub">0.4 mi to the top, together</p>${bar(82, "both")}</div>
+<div class="lp-icon"><svg viewBox="0 0 100 100" width="96" height="96"><defs><clipPath id="lpEiffelClip"><path d="M48.5 4H51.5L53 18L56 40L62 62L74 94H62Q56 78 50 76Q44 78 38 94H26L38 62L44 40L47 18Z M38 60H62V64H38Z M43 38H57V41H43Z"/></clipPath><linearGradient id="lpEiffelGrad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A1F"/><stop offset="1" stop-color="#3D8BFF"/></linearGradient></defs><path d="M48.5 4H51.5L53 18L56 40L62 62L74 94H62Q56 78 50 76Q44 78 38 94H26L38 62L44 40L47 18Z M38 60H62V64H38Z M43 38H57V41H43Z" fill="#E3E6EC"/><g clip-path="url(#lpEiffelClip)"><rect class="lp-icon-fill" x="0" y="4" width="100" height="90" fill="url(#lpEiffelGrad)"/></g><path d="M48.5 4H51.5L53 18L56 40L62 62L74 94H62Q56 78 50 76Q44 78 38 94H26L38 62L44 40L47 18Z M38 60H62V64H38Z M43 38H57V41H43Z" fill="none" stroke="#1F2630" stroke-width="1.3" stroke-linejoin="round"/></svg></div>
+<p class="lp-toast">Reed nodded at you</p></div></aside>`;
 }
 function viewUpgrade() {
 return `<main class="page onboard"><div class="ob-art">${vesselSVGStatic()}</div>
