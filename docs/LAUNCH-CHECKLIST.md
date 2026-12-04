@@ -25,5 +25,23 @@ What switches each one on, all under Supabase > Authentication:
 
 Known limit: a sign-in started from the Home Screen version on iPhone may finish in Safari instead of the Home Screen app. The walk still lands on the account; they open the Home Screen app and sign in once more. The App Store version fixes this.
 
+## Merging tonight's work (Dec 4)
+Everything built overnight is on one branch, **`tonight`**, which already contains main. Open a pull request for it here and merge:
+https://github.com/pissingbowl/ELSEWHERE/compare/main...tonight
+
+It holds sign-in (`signin`), the name quiz (`name-quiz`), the landing page (`landing`), the Walk now server plus finish-leg undo and support reconnect (`walk-now`), and this checklist and the decisions log (`decisions-log`). The separate branches stay in case you'd rather merge them one at a time; `walk-now` and the others touch the same lines of app.js, which `tonight` has already sorted out.
+
+PR #2 (six new display styles) is separate and can go in before or after.
+
+All database changes are already live and backward compatible, so merging only changes what elsewhere-seven-zeta.vercel.app shows. The beta at the-long-walk-mocha.vercel.app keeps working either way.
+
+## Support
+- Pick the address walkers write to for help (undo after ten minutes, a lost phone, a report). The legal pages already need one; the same address can serve both.
+- Who's an admin: Settings > Admin appears only for walkers with `is_admin` set. Reconnecting a leg, reviewing reports and the support log all sit behind it.
+
+## Decisions waiting on copy
+- **Location postcards** (approved: rough location or a typed city). Needs new landing and privacy wording before any code, because the landing says "No GPS, ever." A typed city can ship without it.
+- **Walk now retention**: how long a finished Walk now session and its nods are kept. The privacy policy needs a line once that's set; 30 days would match the rest.
+
 ## Before merging this branch to main
 - Merging ships to elsewhere-seven-zeta.vercel.app. The database changes are already live and backward compatible, so the-long-walk-mocha.vercel.app keeps working either way.
