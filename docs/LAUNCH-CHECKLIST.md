@@ -55,7 +55,7 @@ Preview first, merge on Charlie's word. What it needs from him, in the order it 
    - Each sign-in provider that lists allowed domains (Google's authorized JavaScript origins, Apple's Services ID domains, Facebook's app domains).
 3. **Support email**: `config.js`, `SUPPORT_EMAIL`. Fills both legal pages, the privacy card in Settings and the finish-leg help line.
 4. **Legal entity name**: `config.js`, `ENTITY`. Fills privacy.html and terms.html.
-5. **Apply the retention migration** (`supabase/migrations/20261204090000_walk_now_retention.sql`) in the same go as the merge, because the privacy policy on this branch promises it. It schedules itself nightly if pg_cron is switched on (Database > Extensions); otherwise run `select private.purge_walk_now();` by hand or ask Claude to schedule it. The days live in one row: `update private.app_settings set value = '60' where key = 'walk_now_keep_days';`.
+5. **Retention migration applied** Dec 4 with the merge (`supabase/migrations/20261204090000_walk_now_retention.sql`). pg_cron is off on the project, so nothing runs nightly yet: switch it on (Database > Extensions) and rerun the last block of that file, or run `select private.purge_walk_now();` by hand. The days live in one row: `update private.app_config set value = '60' where key = 'walk_now_keep_days';`.
 6. **Lawyer**: the privacy policy now also covers local postcards (the city shows on a saved postcard) and the 30-day Walk now rule.
 
 ## Before merging this branch to main

@@ -1,5 +1,5 @@
 -- Walk now retention: finished Walk now sessions are removed after a set number of days (30 to start).
--- NOT APPLIED. Written on branch launch-web for Charlie to review; apply it once he says so.
+-- Applied Dec 4, 2026 with the launch-web merge, on Charlie's go.
 --
 -- What goes:
 --   * live_walks that ended (or were left open with no heartbeat) more than N days ago and aren't shared,
@@ -9,25 +9,25 @@
 -- What stays: a walk its walker has shared, for as long as it stays shared. Unsharing it lets the next run remove it.
 -- Trailmate legs, daily miles, postcards and nods between Trailmates are not touched.
 --
--- The one setting: private.app_settings, key 'walk_now_keep_days'. To change it later:
---   update private.app_settings set value = '60' where key = 'walk_now_keep_days';
+-- The one setting: private.app_config, key 'walk_now_keep_days'. To change it later:
+--   update private.app_config set value = '60' where key = 'walk_now_keep_days';
 
-create table if not exists private.app_settings (
+create table if not exists private.app_config (
   key text primary key,
   value text not null,
   note text,
   updated_at timestamptz not null default now()
 );
-revoke all on private.app_settings from public, anon, authenticated;
+revoke all on private.app_config from public, anon, authenticated;
 
-insert into private.app_settings (key, value, note)
+insert into private.app_config (key, value, note)
 values ('walk_now_keep_days', '30', 'Days a finished Walk now session is kept before purge_walk_now removes it. Shared walks stay while shared.')
 on conflict (key) do nothing;
 
 create or replace function private.purge_walk_now()
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
-  keep int := greatest(1, coalesce((select value::int from private.app_settings where key = 'walk_now_keep_days'), 30));
+  keep int := greatest(1, coalesce((select value::int from private.app_config where key = 'walk_now_keep_days'), 30));
   cutoff timestamptz := now() - make_interval(days => keep);
   n_matches int; n_walks int; n_nods int;
 begin
@@ -49,8 +49,9 @@ $$;
 revoke all on function private.purge_walk_now() from public, anon, authenticated;
 
 -- Run it every night at 09:15 UTC (3:15 AM in Chicago) if pg_cron is switched on for the project.
--- Without pg_cron nothing is scheduled; turn it on under Database > Extensions and run this block again,
--- or call `select private.purge_walk_now();` by hand.
+-- pg_cron was off when this was applied, so nothing is scheduled yet: switch it on under
+-- Database > Extensions and run this block again, or call `select private.purge_walk_now();` by hand.
+-- (private.app_settings already holds the admin code hash, hence the separate app_config table.)
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then
     perform cron.unschedule(jobid) from cron.job where jobname = 'purge-walk-now';
