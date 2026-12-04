@@ -114,7 +114,7 @@ Answered from privacy.html as it stands on `launch-web`. "Collected" means it le
 | Health & Fitness | Fitness | Yes: daily miles | Yes | No | App Functionality |
 | Health & Fitness | Health | No. Only steps and distance are read from Apple Health, which Apple classes as fitness. | | | |
 | Identifiers | User ID | Yes: account ID | Yes | No | App Functionality |
-| User Content | Other User Content | Yes: reports and their notes, chosen parting lines, shared walks | Yes | No | App Functionality |
+| User Content | Other User Content | Yes: reports and their notes, chosen parting lines | Yes | No | App Functionality |
 | User Content | Customer Support | Yes, once a support email exists and they write | Yes | No | App Functionality |
 | Purchases | Purchase History | Only if the server records Keeper. Today Keeper is checked on the phone through StoreKit and nothing is sent; answer No until that changes. | | | |
 | Location | Precise / Coarse | No. A typed city stays on the phone; an earned local postcard shows a city name, which Apple doesn't count as location data. Confirm with the lawyer. | | | |
