@@ -9,7 +9,7 @@ What's been decided, who decided it, and what's still open. Charlie's answers to
 | Name | The app is **Elsewhere** (formerly The Long Walk). Paired walkers are **Trailmates**. Brand: Liminal Oddities. | Charlie |
 | Who can walk | Adults only, 18+. Checked on the age screen (birth date stays on the phone) and enforced on the server: `ensure_walker` refuses a non-device account without `adult = true`, and the account records `adult_confirmed_at`. | Built Dec 4 |
 | Consent | Starting a walk means agreeing to the Terms and Privacy Policy. The server records the Terms version (`2026-12-04`) and time. A new Terms version can ask again through `accept_terms`. | Built Dec 4 |
-| Location | **No GPS, ever**, today. The app never asks for location and the browser is barred from it (`geolocation=()`). Location postcards are approved (see below) but not built, so this still holds until the landing copy changes. | Landing page promise |
+| Location | **No GPS, ever**, still true. The app never asks for location and the browser is barred from it (`geolocation=()`). Local postcards come from a city the walker types (below). | Landing page promise |
 | Cookies | No cookies at all. Three localStorage keys: `longwalk.v1` (the walk on this phone), `longwalk.acct` (this phone's account), `longwalk.auth` (the signed-in session). | Built Dec 4 |
 | Postcards | Saved to the account, so a new phone or a reinstall keeps every one (`save_postcards` / `my_postcards`). | Built Dec 4 (open item 9) |
 | Journal tab | Renamed **Postcards**. | Built Dec 4 (open item 12) |
@@ -23,11 +23,17 @@ What's been decided, who decided it, and what's still open. Charlie's answers to
 | Vercel | Connected: project `elsewhere`, live at elsewhere-seven-zeta.vercel.app, a preview for every branch. The old beta project stays untouched. | Charlie, Dec 4 |
 | Serviceable software | **Anything a walker can do by accident, support can fix.** First case: "Finish your leg" can be undone by the walker for ten minutes, and after that an admin can reconnect the pair from Settings > Admin. Every undo and reconnect is written to a private support log. A leg that ended in a report can't be reconnected. | Charlie, Dec 4 |
 | Walk now (server) | Built and live in the database: `walk_now_start`, heartbeats, matching (Trailmate first, then someone else who's out), five nods a day. The app screens talk to it in previews only; production keeps Walk now off. | Built Dec 4 |
+| Local postcards (typed city) | **Built on branch `launch-web`.** Settings > "Where you're walking": type a city (aliases like NYC, SF, CDMX work). Every mile logged while it's set counts toward that city; at 1 mile (`LOCAL_MILES` in local.js) its postcard arrives, labeled LOCAL POSTCARD. 16 cities to start, each with a drawing and a true fact. The typed city and miles per city stay on the phone; only the earned postcard goes to the account, like any other. The privacy policy says so. Rough location checked on the phone waits for new landing copy. | Charlie (turn 179), typed city first (pick, reversible) |
+| Walk now retention | **Finished Walk now sessions are erased after 30 days**, unless the walker has shared the walk; a shared walk stays while it's shared. One setting: `private.app_config`, key `walk_now_keep_days`. Migration `20261204090000_walk_now_retention.sql` applied Dec 4 with the merge; pg_cron is off, so the nightly run isn't scheduled yet. Trailmate legs, miles, postcards and Trailmate nods aren't touched. | CAMINO plan (30 days); left open-walk cleanup in too (pick, reversible) |
+| Headline | **"Nobody walks alone." stays until Charlie picks.** It's one line in `config.js` (`TAGLINE`), with three alternatives commented beneath. It drives the landing page, the Walk now card label and the shared-postcard footer together. | Charlie to pick |
+| Domain, support email, entity | One line each in `config.js`. The build fills them into the legal pages; the join function takes the new domain from its `SITE_ORIGIN` secret. | Built on `launch-web` |
+| Landing phone copy | "Walking with Reed" became **"Reed's out walking too"**, and the two side-by-side weekly bars became one combined bar (you and Reed stacked, with the total). | CAMINO turn 184 |
+| "Walking today" stat | Hidden on the "Everyone, together" card until it's above zero, so a quiet morning never reads "0 walking today". | CAMINO plan |
 | Everything else on the CAMINO list | "The rest I agree on all", to be worked out with Duet. | Charlie (turn 179) |
 
 ## Left on paper on purpose
 
-- **Location postcards** (open item 3). Charlie's call: rough location checked on the phone, or they type a city. Not built, because it changes the "No GPS, ever" line on the landing and in the privacy policy. Before code: new landing copy (for example "Only your city, only if you say so"), a privacy policy section, and the Permissions-Policy header opened for this one screen. Typing a city needs none of that and could ship first.
+- **Location postcards by rough location** (open item 3, second half). The typed-city half is built. Checking a rough location on the phone still changes the "No GPS, ever" line on the landing and in the privacy policy. Before code: new landing copy (for example "Only your city, only if you say so"), a privacy policy section, and the Permissions-Policy header opened for this one screen.
 - **Partner offers** (open item 4). Involves outside businesses and rules for keeping them tasteful. Needs Charlie.
 
 ## Still open

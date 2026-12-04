@@ -1,6 +1,8 @@
 // Turns a postcard into a picture people can keep. It draws a 1080 x 1350 PNG on a canvas in the brand look
 // (Daylight ground with topographic lines, a white card with the vessel, the day stamp and the words),
 // then shows it in a sheet with Share (the phone's share sheet, which has Save Image) and Download.
+import { TAGLINE } from "./config.js";
+
 const W = 1080, H = 1350;
 const INK = "#14162B", DAYLIGHT = "#FFD23F", SUNRISE = "#FF5A1F", SUNRISE_INK = "#C2410C", SKY = "#3D8BFF", BODY = "#454960";
 const UNB = "Unbounded, 'Arial Black', sans-serif", SANS = "'DM Sans', -apple-system, system-ui, sans-serif";
@@ -225,7 +227,7 @@ export async function drawPostcard(p, withTopo = true) {
   ctx.fillText(word, left + mw + gap, by + 2);
   ctx.font = "700 30px " + SANS;
   ctx.textAlign = "center";
-  ctx.fillText("Nobody walks alone.", W / 2, by + 78);
+  ctx.fillText(TAGLINE, W / 2, by + 78);
   return canvas;
 }
 

@@ -9,6 +9,9 @@ const ORIGINS = new Set([
   "http://localhost:8765",
   "http://127.0.0.1:8765",
 ]);
+// The real domain, once bought: set the SITE_ORIGIN secret (for example https://yourdomain.com, comma-separate
+// a second like https://www.yourdomain.com) and redeploy. No code change needed.
+for (const o of (Deno.env.get("SITE_ORIGIN") || "").split(",")) if (o.trim()) ORIGINS.add(o.trim().replace(/\/+$/, ""));
 // Vercel preview deployments of the "elsewhere" project.
 const PREVIEW = /^https:\/\/elsewhere-[a-z0-9-]+-charlie-hilbrants-projects\.vercel\.app$/;
 const allowed = (origin: string | null) => !!origin && (ORIGINS.has(origin) || PREVIEW.test(origin));

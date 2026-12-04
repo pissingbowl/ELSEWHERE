@@ -322,3 +322,16 @@ body.shaking .gd-petal { animation: gdPetal 1.6s ease-in 1; }
 @keyframes hgStream { to { stroke-dashoffset: -10; } }
 body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
 @keyframes hgPuff { 0% { opacity: 0.9; transform: translate(0, 0) scale(0.6); } 100% { opacity: 0; transform: translate(var(--dx), -14px) scale(1.4); } }
+
+/* Collective card: two columns while nobody is counted as walking today. */
+.coll-row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Landing phone: one shared bar for the week, your miles and your Trailmate's stacked in it. */
+@media (min-width: 900px) {
+  .lp-total { font-family: var(--serif); font-weight: 700; font-size: 22px; }
+  .lp-bar.stack { display: flex; gap: 2px; background: #E3E6EC; }
+  .lp-bar.stack i { border-radius: 0; }
+  .lp-bar.stack i:first-child { border-radius: 4px 0 0 4px; }
+  .lp-bar.stack i:last-child { border-radius: 0 4px 4px 0; }
+  .lp-key { font-size: 12px; color: #5B6075; gap: 6px; }
+  .lp-key .lp-dot + .lp-dot { margin-left: 8px; }
+}

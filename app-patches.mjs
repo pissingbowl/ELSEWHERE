@@ -92,10 +92,10 @@ function refreshJournalBadges() {
   document.querySelectorAll('.tab[data-to="journal"]').forEach((t) => { t.querySelector(".tab-badge")?.remove(); t.insertAdjacentHTML("beforeend", journalBadge()); });
 }
 function postcardFor(id) {
-  const c = cardOf(id), k = kindOf(id), v = id.startsWith("h-") ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
+  const c = cardOf(id), k = kindOf(id), v = shaped(id) ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
   return {
     id, title: c.card[0], day: S.seen[id].day,
-    kind: k === "waypoint" ? "WAYPOINT" : k === "found" ? "FOUND TOGETHER" : "VESSEL FULL",
+    kind: k === "waypoint" ? "WAYPOINT" : k === "found" ? "FOUND TOGETHER" : k === "local" ? "LOCAL POSTCARD" : "VESSEL FULL",
     art: v ? '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="' + v.d + '" fill="' + (v.kind === "w" ? "var(--water)" : "var(--accent)") + '"/></svg>' : "",
     tile: k === "vessel" ? '[data-act="vessel"][data-id="' + id + '"]' : null,
   };
@@ -134,11 +134,11 @@ let sharing = false;
 function sharePostcard(id) {
   const c = cardOf(id), seen = S.seen[id];
   if (!c || !seen || sharing) return;
-  const k = kindOf(id), v = id.startsWith("h-") ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
+  const k = kindOf(id), v = shaped(id) ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
   sharing = true;
   import("./postcard-share.js").then((m) => m.openPostcardShare({
     title: c.card[0], text: S.keeper ? c.card[1] : firstSentence(c.card[1]), day: seen.day,
-    kind: k === "waypoint" ? "WAYPOINT" : k === "found" ? "FOUND TOGETHER" : "VESSEL FULL",
+    kind: k === "waypoint" ? "WAYPOINT" : k === "found" ? "FOUND TOGETHER" : k === "local" ? "LOCAL POSTCARD" : "VESSEL FULL",
     d: v ? v.d : "", water: !!(v && v.kind === "w"),
     names: seen.me && seen.with && !seen.inherited ? [seen.me, seen.with] : null,
   })).catch(() => toast("Elsewhere couldn't make the picture just now. Try again in a moment.")).finally(() => { sharing = false; });

@@ -42,8 +42,21 @@ All database changes are already live and backward compatible, so merging only c
 - Who's an admin: Settings > Admin appears only for walkers with `is_admin` set. Reconnecting a leg, reviewing reports and the support log all sit behind it.
 
 ## Decisions waiting on copy
-- **Location postcards** (approved: rough location or a typed city). Needs new landing and privacy wording before any code, because the landing says "No GPS, ever." A typed city can ship without it.
-- **Walk now retention**: how long a finished Walk now session and its nods are kept. The privacy policy needs a line once that's set; 30 days would match the rest.
+- **Location postcards**: the typed-city version is built on branch `launch-web` (see DECISIONS). Rough location checked on the phone still needs new landing and privacy wording first, because the landing says "No GPS, ever."
+- **Walk now retention**: set to 30 days on `launch-web` (see below). The privacy policy on that branch already says so.
+
+## Branch `launch-web` (Dec 4)
+Preview first, merge on Charlie's word. What it needs from him, in the order it bites:
+1. **Pick the headline.** `config.js`, the `TAGLINE` line. "Nobody walks alone." stays until he picks; three others sit commented out underneath. One line changes the landing page, the Walk now card and the foot of every shared postcard picture.
+2. **The real domain**, once bought and added to the Vercel project:
+   - `config.js`: `DOMAIN` (without https://).
+   - Supabase > Authentication > URL configuration: Site URL and a redirect URL for the new domain (`https://yourdomain.com/**`).
+   - The join function: set the `SITE_ORIGIN` secret to `https://yourdomain.com` and redeploy `join`. Until then, sign-up from the new domain is refused.
+   - Each sign-in provider that lists allowed domains (Google's authorized JavaScript origins, Apple's Services ID domains, Facebook's app domains).
+3. **Support email**: `config.js`, `SUPPORT_EMAIL`. Fills both legal pages, the privacy card in Settings and the finish-leg help line.
+4. **Legal entity name**: `config.js`, `ENTITY`. Fills privacy.html and terms.html.
+5. **Retention migration applied** Dec 4 with the merge (`supabase/migrations/20261204090000_walk_now_retention.sql`). pg_cron is off on the project, so nothing runs nightly yet: switch it on (Database > Extensions) and rerun the last block of that file, or run `select private.purge_walk_now();` by hand. The days live in one row: `update private.app_config set value = '60' where key = 'walk_now_keep_days';`.
+6. **Lawyer**: the privacy policy now also covers local postcards (the city shows on a saved postcard) and the 30-day Walk now rule.
 
 ## Before merging this branch to main
 - Merging ships to elsewhere-seven-zeta.vercel.app. The database changes are already live and backward compatible, so the-long-walk-mocha.vercel.app keeps working either way.
