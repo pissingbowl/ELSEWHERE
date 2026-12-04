@@ -25,7 +25,6 @@ function syncThemeColor() {
 function vesselSVGStatic() {`],
   ['<div class="ob-art">${vesselSVGStatic()}</div>', '<div class="ob-art">${trailMark()}</div>', 2],
   ['<p class="mono accent">LIMINAL ODDITIES</p><h1 class="display">Elsewhere</h1>', '<h1 class="wordmark">elsewhere</h1>'],
-  ['<p class="lead">Somewhere else, someone is walking too. For a year,', '<p class="welcome-line">Somewhere else, someone is walking too.</p><p class="lead">For a year,'],
   ["app.innerHTML = out;", "app.innerHTML = out; syncThemeColor();"],
 
   // Beta: test miles on the Cabinet, so friends can try the walk before the App Store version reads Apple Health.
