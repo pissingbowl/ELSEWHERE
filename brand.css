@@ -333,16 +333,22 @@ body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
   .lp-key { font-size: 12px; color: #5B6075; gap: 6px; }
   .lp-key .lp-dot + .lp-dot { margin-left: 8px; }
 }
-/* Landing phone, Dec 4 revision: a first visitor's first look. Your own steps filling one real walk; the
-   Trailmate is one quiet line at the bottom. Nothing on it is live. */
+/* Landing phone, Dec 4 revision: a first visitor's first look. The Eiffel Tower fills from the base to the
+   top as your steps add up, on a gentle loop; the Trailmate is one quiet line. Nothing on it is live. */
 @media (min-width: 900px) {
-  .lp-hill { position: relative; height: 150px; border-radius: 16px; background: linear-gradient(180deg, #EAF3FF, #FFFFFF); overflow: hidden; }
-  .lp-hill svg { position: absolute; inset: 8px 8px 0; width: calc(100% - 16px); height: calc(100% - 8px); }
-  .lp-hill-empty { fill: #E3E6EC; }
-  .lp-hill-line { stroke: var(--ink); stroke-width: 0.6; stroke-dasharray: 2 2; fill: none; }
-  .lp-hill-tag { position: absolute; top: 10px; right: 12px; font-size: 10px; letter-spacing: 0.06em; color: #5B6075; }
-  .lp-bar i.climb { background: linear-gradient(90deg, var(--sunrise), var(--daylight)); }
+  .lp-stage { position: relative; flex: 1 1 auto; min-height: 220px; border-radius: 16px; background: linear-gradient(180deg, #EAF3FF, #FFFFFF 85%); overflow: hidden; }
+  .lp-stage svg { position: absolute; left: 0; right: 0; top: 14px; bottom: 6px; width: 100%; height: calc(100% - 20px); }
+  .lp-stage-tag { position: absolute; top: 10px; right: 12px; font-size: 10px; letter-spacing: 0.06em; color: #5B6075; }
+  .lp-tower-line { fill: none; stroke: var(--ink); stroke-width: 0.8; stroke-linejoin: round; }
+  .lp-rise { transform-box: fill-box; transform-origin: 50% 100%; animation: lpRise 8s cubic-bezier(0.45, 0, 0.3, 1) infinite; }
+  .lp-top { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); white-space: nowrap; padding: 6px 12px; border-radius: 999px; background: var(--ink); color: #FFFFFF; font-size: 11px; font-weight: 600; opacity: 0; animation: lpTop 8s ease-in-out infinite; }
   .lp-next { display: flex; align-items: baseline; gap: 8px; padding-top: 10px; border-top: 1px solid #E3E6EC; font-size: 13px; }
-  .lp-quiet { margin-top: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5B6075; }
+  .lp-quiet { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5B6075; }
   .lp-quiet .lp-dot { flex: 0 0 8px; width: 8px; height: 8px; }
+}
+@keyframes lpRise { 0% { transform: scaleY(0); opacity: 1; } 68% { transform: scaleY(1); opacity: 1; } 90% { transform: scaleY(1); opacity: 1; } 96% { transform: scaleY(1); opacity: 0; } 97% { transform: scaleY(0); opacity: 0; } 100% { transform: scaleY(0); opacity: 1; } }
+@keyframes lpTop { 0%, 68% { opacity: 0; transform: translate(-50%, 6px); } 74%, 88% { opacity: 1; transform: translate(-50%, 0); } 94%, 100% { opacity: 0; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .lp-rise { animation: none; transform: none; }
+  .lp-top { animation: none; opacity: 1; }
 }

@@ -553,13 +553,15 @@ function oneTagline(html) { return html.replace(`<p class="welcome-line">${TAGLI
 function landingPhone() {
 const bar = (pct, cls) => `<span class="lp-bar"><i class="${cls}" style="width:${pct}%"></i></span>`;
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
-<p class="lp-mono">YOUR WALK</p><p class="lp-title">Your steps, all the way up Everest</p>
-<div class="lp-hill"><svg viewBox="0 0 100 92" preserveAspectRatio="xMidYMax meet"><defs><linearGradient id="lpFill" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A1F"/><stop offset="1" stop-color="#FFD23F"/></linearGradient><clipPath id="lpClimb"><rect x="0" y="39" width="100" height="60"/></clipPath></defs>
-<path class="lp-hill-empty" d="M2 90L22 62L30 68L44 44L50 50L60 22L70 40L76 36L98 90Z"/><path fill="url(#lpFill)" clip-path="url(#lpClimb)" d="M2 90L22 62L30 68L44 44L50 50L60 22L70 40L76 36L98 90Z"/><path class="lp-hill-line" d="M0 39H100"/></svg>
-<span class="lp-hill-tag">29,032 ft</span></div>
-<p class="lp-row lp-total">4.1 of 5.5 mi<b></b></p>${bar(75, "climb")}
-<p class="lp-sub">Your phone counts the steps and the mountain fills as you go. Reach the top and a postcard comes to you.</p>
-<p class="lp-next"><span class="lp-mono">NEXT</span>Down to Challenger Deep, 6.8 mi</p>
+<p class="lp-mono">YOUR WALK</p><p class="lp-title">Your steps, up the Eiffel Tower</p>
+<div class="lp-stage"><span class="lp-stage-tag">1,083 ft</span>
+<svg viewBox="20 0 60 98" preserveAspectRatio="xMidYMax meet"><defs><clipPath id="lpTower"><path d="M48.5 4H51.5L53 18L56 40L62 62L74 94H62Q56 78 50 76Q44 78 38 94H26L38 62L44 40L47 18Z M38 60H62V64H38Z M43 38H57V41H43Z"/></clipPath>
+<linearGradient id="lpFill" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A1F"/><stop offset="1" stop-color="#FFD23F"/></linearGradient></defs>
+<g clip-path="url(#lpTower)"><rect x="20" y="0" width="60" height="98" fill="#E3E6EC"/><rect class="lp-rise" x="20" y="4" width="60" height="90" fill="url(#lpFill)"/></g>
+<path class="lp-tower-line" d="M48.5 4H51.5L53 18L56 40L62 62L74 94H62Q56 78 50 76Q44 78 38 94H26L38 62L44 40L47 18Z M38 60H62V64H38Z M43 38H57V41H43Z"/></svg>
+<span class="lp-top">Top reached. A postcard is on its way.</span></div>
+<p class="lp-sub">Your phone counts every step, and the tower fills as you walk. About 450 steps take you from the ground to the top.</p>
+<p class="lp-next"><span class="lp-mono">NEXT</span>Down to the Titanic, 2.4 mi</p>
 <p class="lp-quiet"><span class="lp-dot them"></span>Reed, a stranger somewhere else, is on this walk too.</p></div></aside>`;
 }
 function viewUpgrade() {
