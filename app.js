@@ -540,7 +540,7 @@ function viewWelcome() {
 return oneTagline(`<div class="landing"><main class="page onboard landing-main"><div class="ob-art">${vesselSVGStatic()}</div>
 <p class="mono accent">LIMINAL ODDITIES</p><h1 class="display">Elsewhere</h1>
 <p class="landing-hero">${esc(TAGLINE)}</p>
-<p class="lead">Somewhere else, someone is walking too. For a year, your miles and theirs fill one cabinet of journeys, from the top of the Eiffel Tower to the bottom of the sea.</p>
+<p class="lead">For a year, your miles and theirs fill one cabinet of journeys, from the top of the Eiffel Tower to the bottom of the sea.</p>
 <p class="sub">Your Trailmate knows you by a trail name and by your miles, and that's all either of you ever learns.</p>
 ${"standalone" in navigator && !standalone() ? `<p class="sub small">Add Elsewhere to your Home Screen before you begin: in Safari, tap Share, then <b>Add to Home Screen</b>. The Home Screen version keeps its own walk, separate from Safari's.</p>` : ""}
 <p class="sub small">No ads, no tracking cookies and no location, ever. ${legalLink("privacy.html", "Privacy")} · ${legalLink("cookies.html", "Cookies")} · ${legalLink("terms.html", "Terms")}</p>
@@ -551,14 +551,29 @@ ${ui.providers && ui.providers.length ? `<button class="link small center signin
 function oneTagline(html) { return html.replace(`<p class="welcome-line">${TAGLINE}</p>`, ""); }
 // Wide screens show a phone beside the welcome: an example pair, so a visitor on a laptop sees what the walk looks like.
 // It is a picture only, hidden from screen readers and from phones, where the welcome itself is the app.
+// Landing phone: the cabinet card and the icon under it step through four milestones, one every 5 seconds.
+const LP_MILESTONES = [
+["eiffel", "Up the Eiffel Tower", "0.4 mi to the top, together", 82],
+["titanic", "Down to the Titanic", "0.6 mi to the wreck, together", 75],
+["everest", "Up Everest", "1.2 mi to the summit, together", 78],
+["panama", "Through the Panama Canal", "9 mi to the Pacific, together", 82],
+];
+function lpIcon(id, k) {
+const v = VESSELS.find((x) => x.id === id), [y0, y1] = v.b;
+return `<svg class="lp-slide" style="--k:${k}" viewBox="0 0 100 100" width="96" height="96"><defs><clipPath id="lpClip${k}"><path d="${v.d}"/></clipPath>
+<linearGradient id="lpGrad${k}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A1F"/><stop offset="1" stop-color="#3D8BFF"/></linearGradient></defs>
+<path d="${v.d}" fill="#E3E6EC"/><g clip-path="url(#lpClip${k})"><rect class="lp-icon-fill" x="0" y="${y0}" width="100" height="${y1 - y0}" fill="url(#lpGrad${k})"/></g>
+<path d="${v.d}" fill="none" stroke="#1F2630" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+}
 function landingPhone() {
 const bar = (pct, cls) => `<span class="lp-bar"><i class="${cls}" style="width:${pct}%"></i></span>`;
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
-<p class="lp-mono">DAY 12 · TOGETHER</p><p class="lp-title">Reed's out walking too</p>
+<p class="lp-mono">DAY 12 · TOGETHER</p>
 <div class="lp-card"><p class="lp-mono">TOGETHER THIS WEEK</p>
 <p class="lp-row lp-total">26 mi<b></b></p><span class="lp-bar stack"><i class="you" style="width:44%"></i><i class="them" style="width:36%"></i></span>
 <p class="lp-row lp-key"><span class="lp-dot you"></span>You<span class="lp-dot them"></span>Reed</p></div>
-<div class="lp-card"><p class="lp-mono">IN THE CABINET</p><p class="lp-big">Up the Eiffel Tower</p><p class="lp-sub">0.4 mi to the top, together</p>${bar(82, "both")}</div>
+<div class="lp-card"><p class="lp-mono">IN THE CABINET</p><div class="lp-slides">${LP_MILESTONES.map(([id, title, sub, pct], k) => `<div class="lp-slide" style="--k:${k}"><p class="lp-big">${title}</p><p class="lp-sub">${sub}</p>${bar(pct, "both")}</div>`).join("")}</div></div>
+<div class="lp-icon">${LP_MILESTONES.map(([id], k) => lpIcon(id, k)).join("")}</div>
 <p class="lp-toast">Reed nodded at you</p></div></aside>`;
 }
 function viewUpgrade() {
