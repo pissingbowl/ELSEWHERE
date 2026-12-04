@@ -224,3 +224,8 @@ body.shaking .tile:nth-child(even) .aq-slosh { animation: sloshB 1.4s ease-out; 
 .topo-ring { transform-box: fill-box; transform-origin: center; }
 body.shaking .topo-ring { animation: topoPulse 0.9s ease-out; }
 @keyframes topoPulse { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.07); } 65% { transform: scale(0.97); } }
+/* Legal links, report sheet and admin reports */
+.sub a { color: var(--accent-text, var(--accent)); text-underline-offset: 3px; }
+.reports { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.reports li { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.sheet textarea#reportnote { min-height: 84px; }

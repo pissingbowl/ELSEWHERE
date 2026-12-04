@@ -2,6 +2,8 @@ import { createClient } from "./vendor/supabase.js";
 const URL = "https://xsqcdpjitpxzsvzvrqbx.supabase.co";
 const KEY = "sb_publishable_io7OCBBUouQ2SbK19IfEDw_ZexVS7AA";
 const ACCT = "longwalk.acct";
+// The version of the Terms and Privacy Policy a walker agrees to when they start. Bump it when either changes.
+export const TERMS = "2026-12-04";
 const sb = createClient(URL, KEY, {
 auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "longwalk.auth" }
 });
@@ -35,12 +37,12 @@ if (res.status === 429) throw new Error("busy");
 if (!res.ok) throw new Error("join failed");
 const { email, password } = await res.json();
 localStorage.setItem(ACCT, JSON.stringify({ email, password }));
-await rpc("ensure_walker");
+await rpc("ensure_walker", { terms: TERMS });
 await rpc("request_pair");
 }
 export async function state() {
 let st = await rpc("my_state", { tz: zone() });
-if (!st.walker) { await rpc("ensure_walker"); await rpc("request_pair"); st = await rpc("my_state", { tz: zone() }); }
+if (!st.walker) { await rpc("ensure_walker", { terms: TERMS }); await rpc("request_pair"); st = await rpc("my_state", { tz: zone() }); }
 else if (!st.pair && !st.waiting && !st.last_pair) { await rpc("request_pair"); st = await rpc("my_state", { tz: zone() }); }
 return st;
 }
@@ -53,6 +55,15 @@ export const leaveQueue = () => rpc("leave_queue");
 export const finishLeg = (line) => rpc("finish_leg", { line: line == null ? null : line });
 export const startNewWalk = () => rpc("start_new_walk");
 export const claimAdmin = (code) => rpc("claim_admin", { code });
+// Everything the server holds about this walker, for "Download my data".
+export const myData = () => rpc("my_data");
+// Reporting a Trailmate also ends the leg, and the two are never paired again.
+export const reportTrailmate = (reason, note) => rpc("report_trailmate", { reason, note: note || null });
+export const adminReports = (all) => rpc("admin_reports", { include_closed: !!all });
+export const closeReport = (id, outcome) => rpc("admin_close_report", { report_id: id, outcome });
+// Postcards kept on the account. Saving only adds: the first save of a postcard wins.
+export const savePostcards = (cards) => rpc("save_postcards", { cards });
+export const myPostcards = () => rpc("my_postcards");
 export async function deleteAccount() {
 await rpc("delete_my_account");
 await sb.auth.signOut({ scope: "local" }).catch(() => {});

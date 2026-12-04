@@ -232,6 +232,21 @@ try { await api.logMiles(k, Math.min(100, mine[k])); } catch (err) { /* a day th
 }
 }
 }
+let postcardsPulled = false;
+async function syncPostcards(api) {
+if (!S.seen) return;
+try {
+if (!postcardsPulled) {
+const srv = await api.myPostcards() || {};
+for (const [id, c] of Object.entries(srv)) if (!S.seen[id] && cardOf(id)) S.seen[id] = { at: Number(c.at) || now(), day: c.day == null ? null : Number(c.day), me: c.me || null, with: c.with || null, inherited: !!c.inherited, synced: true };
+postcardsPulled = true;
+}
+const up = {};
+for (const [id, c] of Object.entries(S.seen)) if (!c.synced && cardOf(id)) up[id] = { at: Math.round(Number(c.at) || now()), day: Number.isFinite(Number(c.day)) && c.day != null ? Math.round(Number(c.day)) : null, me: c.me || null, with: c.with || null, inherited: !!c.inherited };
+const ids = Object.keys(up).slice(0, 400);
+if (ids.length) { const part = {}; for (const id of ids) part[id] = up[id]; await api.savePostcards(part); for (const id of ids) S.seen[id].synced = true; }
+} catch (err) { /* postcards sync next time */ }
+}
 async function refresh() {
 if (!live()) return;
 if (syncing) { syncAgain = true; return; }
@@ -240,6 +255,7 @@ try {
 const api = await API();
 await pushMiles(api);
 applyServer(await api.state());
+await syncPostcards(api);
 if (Date.now() - lastComm > 60000) { lastComm = Date.now(); try { S.comm = await api.totals(); } catch (err) { /* next time */ } }
 S.offline = false;
 save();
@@ -498,7 +514,8 @@ chev: '<path d="M6 9l6 6 6-6"/>',
 nod: '<circle cx="12" cy="9.5" r="4"/><path d="M6.5 17.5c1.6 1.6 3.5 2.4 5.5 2.4s3.9-.8 5.5-2.4"/><path d="M4.2 9.5c.3-1.5 1-2.8 2-3.8M19.8 9.5c-.3-1.5-1-2.8-2-3.8"/>'
 };
 const icon = (name, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
-const tabs = (active) => `<nav class="tabs">${[["cabinet", "Cabinet"], ["together", "Together"], ["journal", "Journal"], ["friends", "Friends"]].map(([id, label]) => `<button class="tab${active === id ? " on" : ""}" data-act="go" data-to="${id}">${icon(id)}<span>${label}</span></button>`).join("")}</nav>`;
+const tabs = (active) => `<nav class="tabs">${[["cabinet", "Cabinet"], ["together", "Together"], ["journal", "Postcards"], ["friends", "Friends"]].map(([id, label]) => `<button class="tab${active === id ? " on" : ""}" data-act="go" data-to="${id}">${icon(id)}<span>${label}</span></button>`).join("")}</nav>`;
+const legalLink = (href, label) => `<a href="./${href}" target="_blank" rel="noopener">${label}</a>`;
 const keeperTag = () => (S.keeper ? "" : `<span class="tag">Keeper</span>`);
 function viewWelcome() {
 return `<main class="page onboard"><div class="ob-art">${vesselSVGStatic()}</div>
@@ -506,6 +523,7 @@ return `<main class="page onboard"><div class="ob-art">${vesselSVGStatic()}</div
 <p class="lead">Somewhere else, someone is walking too. For a year, your miles and theirs fill one cabinet of journeys, from the top of the Eiffel Tower to the bottom of the sea.</p>
 <p class="sub">Your Trailmate knows you by a name the app gives you and by your miles, and that's all either of you ever learns.</p>
 ${"standalone" in navigator && !standalone() ? `<p class="sub small">Add Elsewhere to your Home Screen before you begin: in Safari, tap Share, then <b>Add to Home Screen</b>. The Home Screen version keeps its own walk, separate from Safari's.</p>` : ""}
+<p class="sub small">No ads, no tracking cookies and no location, ever. ${legalLink("privacy.html", "Privacy")} · ${legalLink("cookies.html", "Cookies")} · ${legalLink("terms.html", "Terms")}</p>
 <button class="btn primary" data-act="ob-age">Begin</button></main>`;
 }
 function viewUpgrade() {
@@ -530,6 +548,7 @@ return `<main class="page onboard"><button class="back" data-act="go" data-to="w
 <p class="warn" id="agewarn" ${age !== null && age < 18 ? "" : "hidden"}>You need to be 18 or older to walk.</p>
 <label class="field"><span>Height (optional)</span>${heightSelect("height", ui.onboard.height)}</label>
 <p class="sub small">Your height sets your stride, so the app can count your real steps. It stays on this phone.</p>
+<p class="sub small">By starting, you confirm you're 18 or older and agree to the ${legalLink("terms.html", "Terms")} and the ${legalLink("privacy.html", "Privacy Policy")}.</p>
 <button class="btn primary" data-act="ob-start" ${ok && !ui.joining ? "" : "disabled"}>${ui.joining ? "Finding your Trailmate…" : LIVE ? "Start walking" : "Continue"}</button></main>`;
 }
 function ageOf(b) { const d = new Date(b + "T12:00:00"); if (isNaN(d)) return null; const t = new Date(); let a = t.getFullYear() - d.getFullYear(); const m = t.getMonth() - d.getMonth(); if (m < 0 || (m === 0 && t.getDate() < d.getDate())) a--; return a; }
@@ -891,7 +910,7 @@ const w = S.walk;
 return `<main class="page"><button class="back" data-act="go" data-to="cabinet">${icon("back", 18)}Cabinet</button>
 <p class="mono sub">DAY ${dayNumber()} · ${fmt(totals().pair, 0)} ${unit().toUpperCase()}</p>
 <h1 class="display">${esc(w.lastName)}'s leg of the walk is complete.</h1>
-<p class="lead">Every mile ${esc(w.lastName)} walked is still in your cabinet, and every postcard you earned together stays in your journal. Nothing you walked together goes anywhere.</p>
+<p class="lead">Every mile ${esc(w.lastName)} walked is still in your cabinet, and every postcard you earned together stays in Postcards. Nothing you walked together goes anywhere.</p>
 ${w.parting ? `<div class="card"><span class="mono accent">A LINE FROM ${esc(w.lastName).toUpperCase()}</span><p class="quote">“${esc(w.parting)}”</p></div>` : ""}
 <h2 class="display xs">Who walks the next leg is up to you</h2>
 <button class="choice on" data-act="welcome"><span class="c-title">Welcome a new walker</span><span class="c-sub">${live() ? "Someone new carries the next leg with you: a walker who's already waiting, or the next one to join." : "Someone new carries the next leg with you, starting today."}</span></button>
@@ -901,7 +920,7 @@ ${live() ? `<button class="choice" data-act="hold"><span class="c-title">Take a 
 }
 function viewFinished() {
 return `<main class="page onboard"><p class="mono accent">YOUR LEG IS COMPLETE</p><h1 class="display sm">Thank you for walking.</h1>
-<p class="lead">Your postcards are in your journal, and the miles you walked are still part of the cabinet you filled together.</p>
+<p class="lead">Your postcards are kept in Postcards, and the miles you walked are still part of the cabinet you filled together.</p>
 <p class="sub">Whenever you want to walk again, someone will be ready to walk with you.</p>
 <button class="btn primary" data-act="newwalk">Start a new walk</button>
 ${live() ? `<button class="link small" data-act="go" data-to="settings">Settings</button>` : ""}</main>`;
@@ -985,11 +1004,25 @@ ${standalone() ? "" : `<div class="card"><span class="mono sub">PUT IT ON YOUR H
 ${needsMotionPermission() ? `<button class="btn sm" data-act="motion">${motionOn ? "Tilt is on" : "Turn on tilt"}</button>` : ""}</div>
 ${live() ? `<div class="card"><span class="mono sub">YOUR ACCOUNT</span><p>Your account lives on this phone, with no email or password to remember. If you delete Elsewhere from your Home Screen or clear Safari's website data, this walk can't be recovered. Signing in with Apple arrives with the App Store version.</p>
 <button class="btn sm danger" data-act="deleteacct">Delete my account</button><p class="sub small">Deleting erases your walk, your miles and your nods from Elsewhere's server and from this phone. Your Trailmate keeps walking, and the miles you walked together stay in their cabinet.</p></div>` : ""}
+${privacyCard()}
 ${live() || (S.admin && !isAdmin()) ? "" : `<div class="card"><span class="mono sub">PROTOTYPE TOOLS</span><p class="sub small">For trying the app without waiting for real days to pass.</p>
 <div class="tools"><button class="btn sm" data-act="add" data-mi="0.5">Add 0.5 ${unit()} now</button><button class="btn sm" data-act="addsteps" data-n="1000">Add 1,000 steps</button><button class="btn sm" data-act="simday">Simulate a day</button><button class="btn sm" data-act="simweek">Jump a week</button>
 ${S.walk && S.walk.them ? `<button class="btn sm" data-act="stepoff">Trailmate finishes their leg</button>` : ""}<button class="btn sm danger" data-act="reset">Start over</button></div></div>`}
 ${S.admin ? "" : `<details class="admin-unlock"><summary class="sub small">Admin</summary><div class="inline"><input id="admincode" type="password" placeholder="Admin code" autocomplete="off" autocapitalize="off"><button class="btn sm" data-act="admin">Unlock</button></div></details>`}
-<p class="sub small center">${live() ? "Elsewhere keeps four things about you on its server: your walker name, your daily miles, your nods and whether you're resting. Your birth date and height never leave this phone." : "Elsewhere is a Liminal Oddities prototype. Your data stays on this phone."}</p></main>`;
+<p class="sub small center">${live() ? "Elsewhere's server keeps your walk: your trail names, your daily miles, your nods, your postcards, whether you're resting, and that you agreed to the Terms as an adult. Your birth date and height never leave this phone." : "Elsewhere is a Liminal Oddities prototype. Your data stays on this phone."}</p></main>`;
+}
+function privacyCard() {
+return `<div class="card"><span class="mono sub">PRIVACY AND YOUR DATA</span><p>Elsewhere never asks for your location, shows no ads and sets no tracking cookies. Your Trailmate only ever sees your trail name, your miles, whether you're resting, your nods and the line you leave them.</p>
+<p class="sub small">${legalLink("privacy.html", "Privacy Policy")} · ${legalLink("terms.html", "Terms")} · ${legalLink("cookies.html", "Cookies and storage")}</p>
+${live() ? `<button class="btn sm" data-act="mydata" ${ui.exporting ? "disabled" : ""}>${ui.exporting ? "Gathering your data…" : "Download my data"}</button><p class="sub small">A file with everything Elsewhere keeps about you, from its server and from this phone.</p>` : ""}</div>`;
+}
+function adminReportsHTML() {
+const r = ui.reports;
+if (!r) return `<button class="btn sm" data-act="adminreports">Load reports</button>`;
+if (!r.length) return `<p class="sub small">No open reports.</p><button class="link small" data-act="adminreports">Check again</button>`;
+const why = { name: "Their trail name", nods: "Their nods or parting line", underage: "May be under 18", impersonation: "Pretending to be someone", other: "Something else" };
+return `<ul class="reports">${r.map((x) => `<li><p><b>${esc(x.reported_name || "A walker")}</b>, ${esc(why[x.reason] || x.reason)}, ${esc(new Date(x.created_at).toLocaleDateString())}${x.reported_still_here ? (x.reports_against_them > 1 ? `, ${x.reports_against_them} reports in all` : "") : " (account deleted)"}</p>${x.note ? `<p class="sub small">${esc(x.note)}</p>` : ""}
+<div class="tools"><button class="btn sm" data-act="closereport" data-id="${esc(x.id)}" data-out="actioned">Acted on it</button><button class="btn sm" data-act="closereport" data-id="${esc(x.id)}" data-out="dismissed">Dismiss</button></div></li>`).join("")}</ul>`;
 }
 function adminCard() {
 return `<div class="card admin"><span class="mono accent">ADMIN</span>
@@ -999,7 +1032,8 @@ ${isAdmin() ? `${live() ? "" : `<span class="mono sub">MOVE THE PAIR TO</span><d
 <span class="mono sub">PREVIEW A COLLECTIVE CELEBRATION</span><div class="chips">${COLL_MILESTONES.map((m) => `<button class="pill" data-act="celebrate" data-id="${m.id}">${esc(m.name)}</button>`).join("")}</div>
 ${WALK_NOW ? `<span class="mono sub">WALK NOW PAIRS YOU WITH</span><div class="chips">${[["", "Whoever's out"], ["elsewhere", "Your Trailmate"], ["stranger", "A stranger"], ["recorded", "A recorded walk"]].map(([k, label]) => `<button class="pill${(S.walkPreview || "") === k ? " solid" : ""}" data-act="walkprev" data-id="${k}">${label}</button>`).join("")}</div>
 <label class="switch"><input type="checkbox" id="simsteps" ${S.simSteps ? "checked" : ""}><span>Simulate my steps on walks, even on a phone</span></label>` : ""}
-<p class="sub small">In Admin view the journal lists every postcard and the dark vessels show their names.</p>` : ""}
+<p class="sub small">In Admin view Postcards lists every one and the dark vessels show their names.</p>` : ""}
+${isAdmin() && live() ? `<span class="mono sub">REPORTS FROM WALKERS</span>${adminReportsHTML()}` : ""}
 <button class="link small" data-act="lockadmin">Turn off admin on this phone</button></div>`;
 }
 function sheet() {
@@ -1026,15 +1060,28 @@ const tn = themName() || "your Trailmate";
 const pick = ui.sheet.line == null ? -1 : ui.sheet.line;
 return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-label="Finish your leg"><span class="mono accent">FINISH YOUR LEG</span>
 <h2 class="display sm">Thank you for walking.</h2>
-<p>You and ${esc(tn)} have walked ${fmt(totals().pair)} ${unit()} together, and every one of those miles stays in the cabinet. ${esc(tn)} keeps walking, and someone new carries the next leg with them. Your postcards stay in your journal.</p>
+<p>You and ${esc(tn)} have walked ${fmt(totals().pair)} ${unit()} together, and every one of those miles stays in the cabinet. ${esc(tn)} keeps walking, and someone new carries the next leg with them. Your postcards stay with you.</p>
 <span class="mono sub">LEAVE ${esc(tn).toUpperCase()} A LINE, IF YOU LIKE</span>
 <div class="chips">${PARTING_LINES.map((l, k) => `<button class="pill${pick === k ? " solid" : ""}" data-act="pickline" data-id="${k}">${esc(l)}</button>`).join("")}</div>
 <p class="sub small">Only need a break? Resting keeps your place for as long as you like.</p>
 <button class="btn primary" data-act="finishleg">Finish my leg</button><button class="btn" data-act="restinstead">Rest instead</button></div>`;
 }
+if (ui.sheet.id === "report") {
+const P = S.srv && (S.srv.pair || S.srv.last_pair);
+const tn = (S.srv && S.srv.pair && S.srv.pair.partner_name) || (S.srv && S.srv.last_pair && S.srv.last_pair.partner_name) || themName() || "your Trailmate";
+const reasons = [["name", "Their trail name"], ["nods", "Their nods or parting line"], ["underage", "I think they're under 18"], ["impersonation", "They're pretending to be someone"], ["other", "Something else"]];
+const pick = ui.sheet.reason || "";
+return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-label="Report or block"><span class="mono accent">REPORT OR BLOCK</span>
+<h2 class="display sm">Something wrong with ${esc(tn)}?</h2>
+${P ? `<p>Reporting ends your leg with ${esc(tn)} right away, and Elsewhere never pairs the two of you again. ${esc(tn)} isn't told who reported them. Someone at Elsewhere reads every report.</p>
+<span class="mono sub">WHAT'S WRONG</span><div class="chips">${reasons.map(([k, l]) => `<button class="pill${pick === k ? " solid" : ""}" data-act="reportreason" data-id="${k}">${l}</button>`).join("")}</div>
+<label class="field"><span>Anything to add (optional)</span><textarea id="reportnote" rows="3" maxlength="500">${esc(ui.sheet.note || "")}</textarea></label>
+<button class="btn primary" data-act="sendreport" ${pick && !ui.sheet.sending ? "" : "disabled"}>${ui.sheet.sending ? "Sending…" : "Report and end this leg"}</button>` : `<p>You don't have a Trailmate to report right now.</p>`}
+<button class="btn" data-act="close">Cancel</button></div>`;
+}
 if (ui.sheet.id === "keeper") {
 return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-label="Keeper"><span class="mono accent">KEEPER</span><h2 class="display sm">Everything, for the whole year.</h2>
-<p>Every Keeper style for your cabinet, full postcards, a permanent journal, seasonal journeys, unlimited friends, walk to each other, walk home, pioneer walks, night sounds and a relay slot.</p>
+<p>Every Keeper style for your cabinet, full postcards, a permanent postcard collection, seasonal journeys, unlimited friends, walk to each other, walk home, pioneer walks, night sounds and a relay slot.</p>
 <p class="sub">${PRICES.monthly} · ${PRICES.yearly} · ${PRICES.lifetime}</p><button class="btn primary" data-act="keeperon">Turn on Keeper (preview)</button><button class="btn" data-act="close">Not now</button></div>`;
 }
 if (ui.sheet.id === "letter") {
@@ -1119,6 +1166,7 @@ const btn = app.querySelector('[data-act="ob-start"]'); if (btn) btn.disabled = 
 const warn = document.getElementById("agewarn"); if (warn) warn.hidden = !(age !== null && age < 18);
 }
 if (e.target.id === "lettertext") ui.draft = e.target.value;
+if (e.target.id === "reportnote" && ui.sheet) ui.sheet.note = e.target.value;
 });
 app.addEventListener("change", (e) => {
 if (e.target.id === "keeper") { S.keeper = e.target.checked; save(); render(); }
@@ -1205,6 +1253,34 @@ S.log = []; S.health = {}; S.resting = false; startFresh(); save(); go("cabinet"
 case "view": setView(id); route.keepScroll = true; render(); route.keepScroll = false; break;
 case "cycleview": { const v = VIEWS[(VIEWS.indexOf(S.view) + 1) % VIEWS.length]; setView(v); toast(v === "admin" ? "Viewing as admin: everything is open." : v === "keeper" ? "Viewing as a Keeper." : "Viewing as a free walker. Keeper prompts are showing."); route.keepScroll = true; render(); route.keepScroll = false; break; }
 case "admin": { const el = document.getElementById("admincode"); await tryAdmin(el ? el.value : ""); break; }
+case "reportreason": ui.sheet.reason = id; route.keepScroll = true; render(); route.keepScroll = false; break;
+case "sendreport": {
+if (!ui.sheet || !ui.sheet.reason || ui.sheet.sending) break;
+ui.sheet.sending = true; route.keepScroll = true; render(); route.keepScroll = false;
+try { const api = await API(); await api.reportTrailmate(ui.sheet.reason, (ui.sheet.note || "").trim().slice(0, 500)); }
+catch (err) { if (ui.sheet) ui.sheet.sending = false; { const m = String((err && err.message) || ""); toast(m.includes("too many") ? "You've sent a lot of reports today. Try again tomorrow." : m.includes("no trailmate") ? "That leg ended more than a week ago, so it can't be reported here." : "Elsewhere couldn't send that. Try again in a moment."); } route.keepScroll = true; render(); route.keepScroll = false; break; }
+const wasActive = S.walk && S.walk.status === "active";
+ui.sheet = null;
+if (wasActive) { S.walk.status = "finished"; S.walk.them = null; save(); go("finished"); } else render();
+toast("Thank you. Your report is in, and you won't be paired again."); refresh(); break;
+}
+case "mydata": {
+if (ui.exporting) break;
+ui.exporting = true; route.keepScroll = true; render(); route.keepScroll = false;
+try {
+const api = await API(); const server = await api.myData();
+const phone = { birth_date: S.birth || null, height_inches: S.height || null, units: S.units, city: S.myCity || null, friends: S.friends || [], letters: S.letters || [], postcards: S.seen || {} };
+const out = { exported_at: new Date().toISOString(), from_elsewhere_server: server, only_on_this_phone: phone };
+const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+const name = `elsewhere-my-data-${dayKey(Date.now())}.json`;
+const file = typeof File === "function" ? new File([blob], name, { type: "application/json" }) : null;
+if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: "My Elsewhere data" }); } catch (err) { /* closed the share sheet */ } }
+else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+} catch (err) { toast("Elsewhere couldn't gather your data. Try again in a moment."); }
+ui.exporting = false; route.keepScroll = true; render(); route.keepScroll = false; break;
+}
+case "adminreports": try { const api = await API(); ui.reports = await api.adminReports(false) || []; } catch (err) { toast("Couldn't load reports."); } route.keepScroll = true; render(); route.keepScroll = false; break;
+case "closereport": try { const api = await API(); await api.closeReport(id, b.dataset.out); ui.reports = (ui.reports || []).filter((x) => x.id !== id); toast("Report closed."); } catch (err) { toast("Couldn't close that report."); } route.keepScroll = true; render(); route.keepScroll = false; break;
 case "lockadmin": S.admin = false; setView("free"); toast("Admin is off on this phone."); render(); break;
 case "jump": { const T = totals(), need = Number(b.dataset.mi) - T.pair; if (need > 0) logMiles(need); save(); toast(need > 0 ? `Added ${fmt(need)} ${unit()} to your walking.` : "The pair is already past that."); render(); break; }
 case "celebrate": ui.sheet = { id: "celebrate", m: id }; render(); break;
