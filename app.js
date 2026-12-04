@@ -1,4 +1,4 @@
-import { VESSELS, WAYPOINTS, HIDDEN, FAMILIES, NAME_FIRST, NAME_SECOND, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
+import { VESSELS, WAYPOINTS, HIDDEN, DAILY, DAILY_GLYPHS, FAMILIES, NAME_FIRST, NAME_SECOND, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
 import { LOCAL, LOCAL_MILES, findLocal } from "./local.js";
 import { TAGLINE, SUPPORT_EMAIL } from "./config.js";
 /* ------------------------------------------------------------------ */
@@ -376,11 +376,40 @@ const th = T.them[k] || 0;
 if (T.you[k] >= 0.5 && th >= 0.5 && Math.abs(T.you[k] - th) < 0.005) found.add("h-mirror");
 }
 if (isPalindrome(Math.floor(T.pair))) found.add("h-palindrome");
+// The rest of the hidden postcards describe their own rule in data.js (on, nightOn, hours, dayMi, pairDayMi, pairMi, walkDay, fri13).
+const walkedDays = Object.keys(T.you).filter((k) => T.you[k] > 0);
+const pairDay = (k) => (T.you[k] || 0) + (T.them[k] || 0);
+for (const h of HIDDEN) {
+if (found.has(h.id)) continue;
+let ok = false;
+if (h.on) ok = walkedDays.some((k) => h.on.includes(k.slice(5)) || h.on.includes(k));
+else if (h.nightOn) ok = S.log.some((e) => new Date(e.at).getHours() >= 21 && h.nightOn.includes(dayKey(e.at).slice(5)));
+else if (h.hours) { const m = {}; for (const e of S.log) { const hr = new Date(e.at).getHours(); if (hr >= h.hours[0] && hr < h.hours[1]) m[e.day] = (m[e.day] || 0) + e.mi; } ok = Object.values(m).some((x) => x >= (h.mi || 1)); }
+else if (h.dayMi) ok = walkedDays.some((k) => T.you[k] >= h.dayMi);
+else if (h.pairDayMi) ok = walkedDays.some((k) => pairDay(k) >= h.pairDayMi);
+else if (h.pairMi) ok = T.pair >= h.pairMi;
+else if (h.walkDay) ok = dayNumber() >= h.walkDay;
+else if (h.fri13) ok = walkedDays.some((k) => k.slice(8) === "13" && new Date(`${k}T12:00:00`).getDay() === 5);
+if (ok) found.add(h.id);
+}
 return found;
 }
+// Today's checkpoint: one short distance a day, the same all day, reached by your miles and your Trailmate's together.
+// It picks from the ones you haven't reached yet, and starts over once you've reached them all.
+function todaysDaily() {
+const key = dayKey(now());
+if (!S.daily || S.daily.day !== key || !DAILY.find((d) => d.id === S.daily.id)) {
+const open = DAILY.filter((d) => !S.seen[d.id]), pool = open.length ? open : DAILY;
+let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+S.daily = { day: key, id: pool[h % pool.length].id };
+}
+return DAILY.find((d) => d.id === S.daily.id);
+}
+const dailyMiles = (T) => T.todayYou + T.todayThem;
 function detect(T) {
 const fresh = [];
 const mark = (id) => { if (!S.seen[id]) { S.seen[id] = { at: now(), day: dayNumber() }; fresh.push(id); } };
+const dd = todaysDaily(); if (dailyMiles(T) >= dd.mi) { mark(dd.id); S.daily.done = true; }
 for (const v of VESSELS) if (T.pair >= v.mi) mark(v.id);
 for (const w of WAYPOINTS) if (T.pair >= w.mi) mark(w.id);
 for (const id of hiddenFound(T)) mark(id);
@@ -402,8 +431,9 @@ if (crossed && S.collInit && !ui.sheet) ui.sheet = { id: "celebrate", m: crossed
 if (crossed || !S.collInit) { S.collInit = true; save(); }
 if (fresh.length) { save(); const id = fresh[fresh.length - 1]; const c = cardOf(id); toast(`Postcard: ${c.card[0]}`, id); }
 }
-function cardOf(id) { return VESSELS.find((v) => v.id === id) || WAYPOINTS.find((w) => w.id === id) || HIDDEN.find((h) => h.id === id) || LOCAL.find((l) => l.id === id); }
-function kindOf(id) { return id.startsWith("wp-") ? "waypoint" : id.startsWith("h-") ? "found" : id.startsWith("l-") ? "local" : "vessel"; }
+function cardOf(id) { return VESSELS.find((v) => v.id === id) || WAYPOINTS.find((w) => w.id === id) || HIDDEN.find((h) => h.id === id) || DAILY.find((d) => d.id === id) || LOCAL.find((l) => l.id === id); }
+function kindOf(id) { return id.startsWith("wp-") ? "waypoint" : id.startsWith("h-") ? "found" : id.startsWith("l-") ? "local" : id.startsWith("d-") ? "daily" : "vessel"; }
+const KIND_LABEL = { waypoint: "WAYPOINT", found: "FOUND", local: "LOCAL POSTCARD", daily: "TODAY'S CHECKPOINT", vessel: "VESSEL FULL" };
 /* ------------------------------------------------------------------ */
 /* Drawing the vessels                                                 */
 /* ------------------------------------------------------------------ */
@@ -508,8 +538,8 @@ ${p > 0 ? `<g clip-path="url(#jarBody)"><g class="jar-slosh" style="animation-de
 <path d="M22 48V80" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="3" stroke-linecap="round"/></svg>`;
 }
 // Hidden and local postcards carry their own shape instead of filling a vessel.
-function shaped(id) { return id.startsWith("h-") || id.startsWith("l-"); }
-const hiddenAsVessel = (h) => ({ id: h.id, name: h.name, d: h.d, dir: "up", b: [0, 100], kind: "l", mi: 0 });
+function shaped(id) { return id.startsWith("h-") || id.startsWith("l-") || id.startsWith("d-"); }
+const hiddenAsVessel = (h) => ({ id: h.id, name: h.name, d: h.d || DAILY_GLYPHS[h.glyph], dir: "up", b: [0, 100], kind: h.water ? "w" : "l", mi: 0 });
 function darkSVG(h, size) {
 return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><path d="${h.d}" class="dark-fill"/></svg>`;
 }
@@ -731,18 +761,26 @@ ${hero ? `<button class="card hero" data-act="vessel" data-id="${hero.id}"><span
 <div><span class="big">${waiting || !tn ? "–" : fmt(T.todayThem)}</span><span class="sub">${tn ? esc(tn) + (w.them && w.them.resting ? " is resting" : " today") : "Trailmate today"}</span></div>
 <div><span class="big">${fmt(T.pair)}</span><span class="sub">${unit()} together</span></div>
 <button class="link small health-link" data-act="paste">Update from Apple Health</button></div>
+${dailyCard(T)}
 ${walkNowCard()}
 ${collectiveCard(T)}
 <div class="section-head"><h2 class="display xs">The cabinet</h2>
 <div class="actions"><button class="pill" data-act="shake">${icon("shake", 16)}Shake</button><button class="pill solid" data-act="sheet" data-id="styles">Display${icon("chev", 14)}</button></div></div>
-<p class="mono sub count">${full} OF 20 FULL</p>
+<p class="mono sub count">${full} OF ${VESSELS.length} FULL</p>
 <div class="grid style-${look()}">${VESSELS.map((v, i) => tile(v, Math.min(1, T.pair / v.mi), i)).join("")}</div>
-<div class="section-head"><h2 class="display xs">Still dark</h2><span class="mono sub">${found.size} OF 8 FOUND</span></div>
+<div class="section-head"><h2 class="display xs">Still dark</h2><span class="mono sub">${found.size} OF ${HIDDEN.length} FOUND</span></div>
 <div class="grid style-${look()} hidden-row">${HIDDEN.map((h, i) => found.has(h.id) ? tile(hiddenAsVessel(h), 1, i + 20, true) : (isAdmin() ? `<button class="tile dark" data-act="postcard" data-id="${h.id}">${darkSVG(h, tileSize())}<span class="t-name">${esc(h.name)}</span><span class="peek mono">ADMIN PEEK</span></button>` : `<div class="tile dark">${darkSVG(h, tileSize())}<span class="t-name">?</span></div>`)).join("")}</div>
 <p class="foot sub">Tilt your phone to move the cabinet, or shake it.${motionHint()}</p>
 <div class="section-head"><h2 class="display xs">By the numbers</h2></div>
 ${numbersGrid(T, full, found.size, tn)}
 </main>${tabs("cabinet")}`;
+}
+function dailyCard(T) {
+const d = todaysDaily(), got = !!S.daily.done, m = dailyMiles(T);
+const pct = Math.max(0, Math.min(100, (m / d.mi) * 100));
+return got ? `<button class="card daily" data-act="postcard" data-id="${d.id}"><span class="mono accent">TODAY'S CHECKPOINT</span><span class="hero-title">Together, ${esc(d.phrase)}.</span><span class="sub small">The postcard is in your Postcards. A new checkpoint arrives tomorrow.</span></button>`
+: `<div class="card daily"><span class="mono accent">TODAY'S CHECKPOINT</span><span class="hero-title">${fmt(Math.max(0, d.mi - m))} ${unit()} until ${esc(d.phrase)}</span>
+<span class="bar"><span style="width:${pct.toFixed(1)}%"></span></span><span class="row mono sub"><span>${esc(d.name.toUpperCase())}</span><span>${fmt(d.mi)} ${unit().toUpperCase()} TODAY, TOGETHER</span></span></div>`;
 }
 function collectiveCard(T) {
 const C = collective(now(), T.yourTotal);
@@ -797,8 +835,9 @@ const tiles = [
 [both ? `${Math.round((T.yourTotal / both) * 100)}%` : "–", "of the pair's miles were yours"],
 live() ? [fmtSteps(collective(now(), 0).everyone || 0), "walkers on Elsewhere"] : [top ? `Top ${top}%` : "–", "of pairs, for staying together this long"],
 [String(Object.keys(S.seen).filter((k) => cardOf(k)).length), "postcards collected"],
-[`${full} of 20`, "vessels full"],
-[`${foundCount} of 8`, "hidden vessels found"],
+[`${full} of ${VESSELS.length}`, "vessels full"],
+[`${foundCount} of ${HIDDEN.length}`, "hidden vessels found"],
+[String(DAILY.filter((d) => S.seen[d.id]).length), "daily checkpoints reached"],
 [fmtSteps(Math.floor(T.yourTotal / 0.205)), "times up the Eiffel Tower, by your miles"],
 [fmtSteps(stepsFor(1)), "steps in a mile at your stride"],
 [T.yourTotal ? `1 in ${fmtSteps(Math.round(collective(now(), T.yourTotal).mi / T.yourTotal))}` : "–", "of everyone's steps are yours"]
@@ -828,7 +867,7 @@ const v = VESSELS.find((x) => x.id === id); const T = totals(); const p = Math.m
 const wps = WAYPOINTS.filter((w) => w.vessel === id);
 const label = S.units === "km" ? v.labelKm : v.label;
 return `<main class="page"><button class="back" data-act="back">${icon("back", 18)}Cabinet</button>
-<p class="mono sub">VESSEL ${VESSELS.indexOf(v) + 1} OF 20</p><h1 class="display">${esc(v.name)}</h1><p class="sub">${esc(label)}</p>
+<p class="mono sub">VESSEL ${VESSELS.indexOf(v) + 1} OF ${VESSELS.length}</p><h1 class="display">${esc(v.name)}</h1><p class="sub">${esc(label)}</p>
 <div class="big-vessel style-${look()}">${look() === "plates" ? `<span class="plate-card big">${vesselSVG(v, p, 0, 200)}</span>` : vesselSVG(v, p, 0, 220)}</div>
 ${p < 1 ? `<p class="sub center">If only your steps counted, about ${fmtSteps(stepsFor(v.mi - T.pair))} to go.</p>` : ""}
 <div class="stats3"><div><span class="big">${fmt(Math.min(T.pair, v.mi))}</span><span class="sub">${unit()} walked</span></div><div><span class="big">${fmt(Math.max(0, v.mi - T.pair))}</span><span class="sub">${unit()} to go</span></div><div><span class="big">${Math.floor(p * 100)}%</span><span class="sub">full</span></div></div>
@@ -844,22 +883,22 @@ const v = shaped(id) ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vesse
 const kind = kindOf(id);
 return `<main class="page"><button class="back" data-act="back">${icon("back", 18)}Back</button>
 <div class="card postcard"><div class="pc-art style-${look()}">${look() === "plates" ? `<span class="plate-card big">${vesselSVG(v, 1, 0, 160)}</span>` : vesselSVG(v, 1, 0, 170)}</div>
-<p class="mono accent">${seen ? `DAY ${seen.day} · ` : ""}${kind === "waypoint" ? "WAYPOINT" : kind === "found" ? "FOUND" : kind === "local" ? "LOCAL POSTCARD" : "VESSEL FULL"}${seen && seen.inherited ? " · BEFORE YOU JOINED" : ""}${seen ? "" : " · ADMIN PREVIEW"}</p>
+<p class="mono accent">${seen ? `DAY ${seen.day} · ` : ""}${KIND_LABEL[kind]}${seen && seen.inherited ? " · BEFORE YOU JOINED" : ""}${seen ? "" : " · ADMIN PREVIEW"}</p>
 <h1 class="display sm">${esc(c.card[0])}</h1><p class="pc-text lg">${esc(S.keeper ? c.card[1] : firstSentence(c.card[1]))}</p>${S.keeper ? "" : keeperNote()}</div></main>`;
 }
 function viewJournal() {
 const items = Object.entries(S.seen).filter(([id]) => cardOf(id)).sort((a, b) => b[1].at - a[1].at);
-const unreached = isAdmin() ? [...VESSELS, ...WAYPOINTS, ...HIDDEN, ...LOCAL].filter((c) => !S.seen[c.id]) : [];
+const unreached = isAdmin() ? [...VESSELS, ...WAYPOINTS, ...HIDDEN, ...DAILY, ...LOCAL].filter((c) => !S.seen[c.id]) : [];
 return `<main class="page"><header class="top"><span class="mono">JOURNAL</span><span class="mono">${items.length} POSTCARDS</span></header>
 <h1 class="display">Postcards</h1>
 <button class="link small" data-act="go" data-to="settings">${S.here ? `Walking in ${esc(S.here.name)}` : "Traveling? Local postcards come from the city you're walking in"}</button>
 ${items.length ? `<ul class="journal">${items.map(([id, s]) => { const c = cardOf(id); const k = kindOf(id); const v = shaped(id) ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
 return `<li><button data-act="postcard" data-id="${id}"><svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><path d="${v.d}" fill="${v.kind === "w" ? "var(--water)" : "var(--accent)"}"/></svg>
-<span class="j-body"><span class="mono sub">DAY ${s.day} · ${k === "waypoint" ? "WAYPOINT" : k === "found" ? "FOUND TOGETHER" : k === "local" ? "LOCAL POSTCARD" : "VESSEL FULL"}${s.inherited ? " · BEFORE YOU JOINED" : ""}</span><span class="j-title">${esc(c.card[0])}</span></span></button></li>`; }).join("")}</ul>`
+<span class="j-body"><span class="mono sub">DAY ${s.day} · ${k === "found" ? "FOUND TOGETHER" : KIND_LABEL[k]}${s.inherited ? " · BEFORE YOU JOINED" : ""}</span><span class="j-title">${esc(c.card[0])}</span></span></button></li>`; }).join("")}</ul>`
 : `<p class="sub">Your first postcard arrives at the top of the Eiffel Tower, about a thousand feet from here.</p>`}
 ${unreached.length ? `<h2 class="display xs">Not reached yet</h2><ul class="journal">${unreached.map((c) => { const v = shaped(c.id) ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
 return `<li><button data-act="postcard" data-id="${c.id}"><svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><path d="${v.d}" fill="var(--line)"/></svg>
-<span class="j-body"><span class="mono sub">ADMIN PREVIEW · ${kindOf(c.id) === "waypoint" ? "WAYPOINT" : kindOf(c.id) === "found" ? "HIDDEN" : kindOf(c.id) === "local" ? "LOCAL" : "VESSEL"}</span><span class="j-title">${esc(c.card[0])}</span></span></button></li>`; }).join("")}</ul>` : ""}
+<span class="j-body"><span class="mono sub">ADMIN PREVIEW · ${kindOf(c.id) === "found" ? "HIDDEN" : KIND_LABEL[kindOf(c.id)]}</span><span class="j-title">${esc(c.card[0])}</span></span></button></li>`; }).join("")}</ul>` : ""}
 </main>${tabs("journal")}`;
 }
 /* Walk now: pair instantly with your Trailmate if they're out, else a stranger who is walking,
