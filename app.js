@@ -258,6 +258,7 @@ await pushMiles(api);
 applyServer(await api.state());
 await syncPostcards(api);
 if (Date.now() - lastComm > 60000) { lastComm = Date.now(); try { S.comm = await api.totals(); } catch (err) { /* next time */ } }
+if (srvWalk()) await loadWalkStatus();
 S.offline = false;
 save();
 const P = S.srv && S.srv.pair;
@@ -858,7 +859,11 @@ return `<li><button data-act="postcard" data-id="${c.id}"><svg viewBox="0 0 100 
 }
 /* Walk now: pair instantly with your Trailmate if they're out, else a stranger who is walking,
 else a walk someone recorded and shared. A shared walk is always labeled as a recording. */
-const WALK_NOW = false;
+// Walk now is switched on in previews only (and on a computer during development) until it's ready for
+// everyone. Production (elsewhere-seven-zeta.vercel.app, or a real domain later) keeps it off.
+const WALK_NOW = /-charlie-hilbrants-projects\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+// With a real account the walk runs on the server: real people, real nods. Without one it's the simulation.
+const srvWalk = () => WALK_NOW && live();
 const NOD_LIMIT = 5;
 const RECORDED = [
 { id: "r1", name: "Heron", when: "on a Tuesday at 6:40 a.m.", mins: 32, pace: 104, nods: [450, 1900, 3100] },
@@ -885,11 +890,103 @@ if (kind === "elsewhere") return { kind, name: themName(), pace: 95 + Math.rando
 const pool = FAMILIES.filter((_, i) => i !== w.family).flat();
 return { kind, name: pool[Math.floor(Math.random() * pool.length)], pace: 92 + Math.random() * 24, theirSteps: Math.round(Math.random() * 350) };
 }
+/* Walk now on the server. The app counts steps on the phone and sends the total every few seconds; the reply
+   says who you're paired with, their steps and how many nods they've sent. Nobody out and no shared walk means
+   you keep walking and are paired the moment someone else starts. */
+let walkBusy = false;
+const walkErr = (err) => String((err && err.message) || err || "");
+async function walkNowOpen() {
+const L = S.liveWalk; if (!L || !L.srv) return;
+walkBusy = true;
+try { const api = await API(); applyWalkView(await api.walkNowStart()); if (S.liveWalk && !S.liveWalk.kind) await walkWithRecording(api); }
+catch (err) { S.liveWalk = null; releaseWake(); save(); toast(/too many walks/.test(walkErr(err)) ? "That's a lot of walks in an hour. Try again in a little while." : "Elsewhere couldn't start a walk just now. Try again in a moment."); go("together"); }
+finally { walkBusy = false; }
+}
+async function walkWithRecording(api) {
+const L = S.liveWalk; if (!L) return;
+let r = null; try { r = await api.walkNowRecorded(); } catch (err) { /* walk on without one */ }
+if (!S.liveWalk) return;
+if (r && Array.isArray(r.trace) && r.trace.length) { Object.assign(L, { kind: "recorded", name: r.name, rec: r, recAt: Date.now(), pairedAt: Date.now(), theirSteps: 0, recNodsDone: 0, recEnded: false }); }
+else { Object.assign(L, { kind: "waiting", name: null, rec: null, pairedAt: Date.now(), theirSteps: 0 }); }
+save(); if (route.name === "walk") render();
+}
+// Steps on a recorded walk at a moment: the trace holds the running total at the end of each minute.
+function recStepsAt(rec, ms) {
+const m = ms / 60000, tr = rec.trace, i = Math.floor(m);
+if (i >= tr.length) return rec.steps || tr[tr.length - 1];
+const from = i === 0 ? 0 : tr[i - 1];
+return from + (tr[i] - from) * (m - i);
+}
+function applyWalkView(v) {
+const L = S.liveWalk; if (!L || !v) return;
+if (v.walk == null) { if (L.walkId) { S.liveWalk = null; releaseWake(); save(); toast("This walk ended on another screen."); go("together"); } return; }
+L.walkId = v.walk; L.out = Number(v.out) || 0;
+if (typeof v.sent_today === "number") S.sentToday = v.sent_today;
+const m = v.match;
+if (m && !m.ended_at) {
+if (m.id !== L.matchId) {
+Object.assign(L, { matchId: m.id, kind: m.kind, name: m.name, pairedAt: Date.now(), theirSteps: Number(m.their_steps) || 0, theirNodsSeen: Number(m.their_nods) || 0, rec: null, gone: null });
+save(); if (route.name === "walk") render();
+showNodIn(m.kind === "elsewhere" ? `${m.name}, your Trailmate, is out walking too.` : `You're walking with ${m.name} now.`);
+return;
+}
+L.theirSteps = Number(m.their_steps) || L.theirSteps;
+const theirs = Number(m.their_nods) || 0;
+while (L.theirNodsSeen < theirs) { L.theirNodsSeen++; incomingNod(`${L.name} nodded at you.`, L.kind === "elsewhere", L.startedAt); }
+return;
+}
+if (m && m.ended_at && m.id === L.matchId) {
+// They stopped, or their phone went quiet. Keep walking and look for whoever's out next.
+L.gone = L.name; L.matchId = null; L.kind = "waiting"; L.name = null; L.theirSteps = 0;
+save(); if (route.name === "walk") render();
+walkBusy = true;
+API().then(async (api) => { applyWalkView(await api.walkNowRematch()); if (S.liveWalk && S.liveWalk.kind === "waiting") await walkWithRecording(api); }).catch(() => {}).finally(() => { walkBusy = false; });
+}
+}
+function srvWalkLoop(L) {
+const t = Date.now(), dt = Math.min(5, Math.max(0, (t - L.lastT) / 1000)); L.lastT = t;
+// Reopened mid-search (the app was closed before anyone was found): look again.
+if (!L.kind && !walkBusy && t - L.startedAt > 15000) { L.startedAt = t; walkNowOpen(); return; }
+if (L.src === "pending" && t - L.startedAt > 2500) L.src = motionSeen && !(S.admin && S.simSteps) ? "motion" : "sim";
+if (L.src === "sim") L.mySteps += (100 / 60) * dt * (0.8 + Math.random() * 0.4);
+if (L.kind === "recorded" && L.rec) {
+const total = L.rec.steps || L.rec.trace[L.rec.trace.length - 1];
+L.theirSteps = Math.min(total, recStepsAt(L.rec, t - L.recAt));
+const nods = L.rec.nods || [];
+while (L.recNodsDone < nods.length && L.theirSteps >= nods[L.recNodsDone]) { const at = nods[L.recNodsDone]; L.recNodsDone++; incomingNod(`${L.name} left a nod on this walk at ${fmtSteps(at)} steps.`, false, L.startedAt); }
+if (!L.recEnded && L.theirSteps >= total) { L.recEnded = true; if (route.name === "walk") render(); }
+}
+if (!walkBusy && t >= L.nextBeat && L.kind) {
+L.nextBeat = t + 8000; walkBusy = true;
+API().then(async (api) => applyWalkView(await api.walkNowBeat(L.mySteps))).catch(() => { /* next beat */ }).finally(() => { walkBusy = false; });
+}
+if (t - lastWalkSave > 5000) { lastWalkSave = t; save(); }
+updateWalkDOM();
+}
+async function srvNod(L) {
+try {
+const api = await API();
+applyWalkView(await api.walkNowNod(L.kind === "recorded" && L.rec ? L.rec.id : null));
+} catch (err) {
+const e = walkErr(err);
+toast(/five nods/.test(e) ? "That's all your nods for today." : /nobody to nod/.test(e) ? `${L.name || "They"} just stopped walking, so that nod didn't go.` : "Your nod didn't go through. Try again in a moment.");
+S.nodLog.pop(); save(); if (route.name === "walk") { route.keepScroll = true; render(); route.keepScroll = false; }
+}
+}
+async function loadWalkStatus() {
+if (!srvWalk()) return;
+try { const api = await API(); const st = await api.walkNowStatus(); S.walkOut = Number(st.out) || 0; S.nodsBack = Number(st.nods_back) || 0; } catch (err) { /* keep the last count */ }
+}
 let wakeLock = null;
 async function requestWake() { try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (err) { /* not offered */ } }
 function releaseWake() { try { if (wakeLock) wakeLock.release(); } catch (err) { /* already gone */ } wakeLock = null; }
 function startLiveWalk() {
 const t = Date.now();
+if (srvWalk()) {
+S.liveWalk = { srv: true, kind: null, name: null, startedAt: t, pairedAt: t, mySteps: 0, theirSteps: 0, src: "pending", lastT: t, shown: true,
+matchId: null, theirNodsSeen: 0, rec: null, recAt: 0, recNodsDone: 0, recEnded: false, out: S.walkOut || 0, gone: null, nextBeat: t + 8000 };
+save(); requestWake(); go("walk"); walkNowOpen(); return;
+}
 S.liveWalk = { ...pickPartner(), startedAt: t, pairedAt: t + 1500, mySteps: 0, src: "pending", lastT: t, shown: false,
 nextNod: t + 1500 + (35 + Math.random() * 45) * 1000, nodBackAt: 0, theirWalkNods: 0, recNodsDone: 0, recEnded: false };
 save(); requestWake(); go("walk");
@@ -909,6 +1006,7 @@ try { if (navigator.vibrate) navigator.vibrate([20, 70, 20]); } catch (err) { /*
 let lastWalkSave = 0;
 function walkLoop() {
 const L = S.liveWalk; if (!L || !WALK_NOW) return;
+if (L.srv) return srvWalkLoop(L);
 const t = Date.now(), dt = Math.min(5, Math.max(0, (t - L.lastT) / 1000)); L.lastT = t;
 if (t < L.pairedAt) return;
 if (!L.shown) { L.shown = true; save(); if (route.name === "walk") render(); return; }
@@ -948,23 +1046,29 @@ const end = document.getElementById("trail-end"); if (end) end.textContent = `${
 }
 function endLiveWalk() {
 const L = S.liveWalk; if (!L) return;
-const steps = Math.round(L.mySteps), mins = Math.max(1, Math.round((Date.now() - L.pairedAt) / 60000));
+const steps = Math.round(L.mySteps), mins = Math.max(1, Math.round((Date.now() - (L.srv ? L.startedAt : L.pairedAt)) / 60000));
 if (steps > 0) logMiles(milesFor(steps));
-S.walks.push({ at: now(), name: L.name, kind: L.kind, steps, theirs: Math.round(L.theirSteps), mins, sent: nodsInWalk("you"), got: nodsInWalk("them"), left: false });
+if (L.srv) API().then((api) => api.walkNowEnd(steps)).catch(() => { /* the server closes a quiet walk on its own */ });
+S.walks.push({ at: now(), name: L.name || L.gone || null, kind: L.kind, steps, theirs: Math.round(L.theirSteps), mins, sent: nodsInWalk("you"), got: nodsInWalk("them"), left: false, walkId: L.srv ? L.walkId || null : undefined });
 if (S.walks.length > 100) S.walks = S.walks.slice(-100);
 S.liveWalk = null; releaseWake(); save(); go("walkdone");
 }
 function walkNowCard() {
 if (!WALK_NOW) return "";
-if (S.liveWalk) return `<button class="card walknow" data-act="go" data-to="walk"><span class="mono accent"><i class="livedot"></i>WALK IN PROGRESS</span><span class="wn-title">You're walking with ${esc(S.liveWalk.name)}.</span><span class="sub">Tap to go back to your walk.</span></button>`;
+if (S.liveWalk) return `<button class="card walknow" data-act="go" data-to="walk"><span class="mono accent"><i class="livedot"></i>WALK IN PROGRESS</span><span class="wn-title">${S.liveWalk.name ? `You're walking with ${esc(S.liveWalk.name)}.` : "You're out walking."}</span><span class="sub">Tap to go back to your walk.</span></button>`;
+const outNow = srvWalk() ? S.walkOut || 0 : walkingNow();
+if (srvWalk()) return `<div class="card walknow"><span class="mono accent">NOBODY WALKS ALONE</span><span class="wn-title">Take a walk with someone, right now.</span>
+<span class="sub">${outNow ? `<b>${outNow}</b> ${outNow === 1 ? "person is" : "people are"} out walking right now. ` : ""}Start a walk and you're paired with your Trailmate if they're out, or someone else who is. If nobody is, you walk with a walk someone shared, until someone starts.</span>
+<button class="btn primary" data-act="walknow">${icon("nod", 20)}Walk now</button></div>`;
 return `<div class="card walknow"><span class="mono accent">NOBODY WALKS ALONE</span><span class="wn-title">Take a walk with someone, right now.</span>
 <span class="sub"><b>${walkingNow()}</b> people are out walking. Tap and you'll be paired in seconds, live with someone who's out, or with a walk someone shared for company when nobody is.</span>
 <button class="btn primary" data-act="walknow">${icon("nod", 20)}Walk now</button></div>`;
 }
 function viewWalk() {
 const L = S.liveWalk; if (!L) return viewCabinet();
-if (Date.now() < L.pairedAt) return `<main class="page walkpage"><div class="finding"><span class="pulse" aria-hidden="true"></span><p class="mono accent">WALK NOW</p><h1 class="display sm">Finding someone to walk with.</h1><p class="sub">${walkingNow()} people are out walking right now.</p></div></main>`;
-const rec = L.kind === "recorded" ? RECORDED.find((x) => x.id === L.rec) : null;
+if (L.srv ? !L.kind : Date.now() < L.pairedAt) return `<main class="page walkpage"><div class="finding"><span class="pulse" aria-hidden="true"></span><p class="mono accent">WALK NOW</p><h1 class="display sm">Finding someone to walk with.</h1>${L.srv ? "" : `<p class="sub">${walkingNow()} people are out walking right now.</p>`}</div></main>`;
+if (L.kind === "waiting") return viewWalkWaiting(L);
+const rec = L.kind === "recorded" ? (L.srv ? { when: L.rec.when, total: L.rec.steps || L.rec.trace[L.rec.trace.length - 1] } : RECORDED.find((x) => x.id === L.rec)) : null;
 const left = nodsLeft();
 const intro = L.kind === "elsewhere" ? `${esc(L.name)}, your Trailmate, is out walking right now, so you're walking together.`
 : L.kind === "stranger" ? `${esc(L.name)} just started a walk too. You'll walk together until one of you stops, and you won't be paired again after that.`
@@ -972,7 +1076,8 @@ const intro = L.kind === "elsewhere" ? `${esc(L.name)}, your Trailmate, is out w
 return `<main class="page walkpage">
 <div class="walk-top">${rec ? `<span class="mono rec-tag">RECORDED WALK</span>` : `<span class="mono live-tag"><i class="livedot"></i>LIVE</span>`}<span class="mono sub" id="walk-clock">0:00</span><button class="link small" data-act="endwalk">End walk</button></div>
 <h1 class="display sm">Walking with ${esc(L.name)}</h1><p class="sub">${intro}</p>
-${rec && L.recEnded ? `<p class="rec-end">${esc(L.name)}'s walk ended at ${fmtSteps(rec.pace * rec.mins)} steps. Keep going as long as you like.</p>` : ""}
+${L.gone ? `<p class="sub small">${esc(L.gone)} stopped walking.</p>` : ""}
+${rec && L.recEnded ? `<p class="rec-end">${esc(L.name)}'s walk ended at ${fmtSteps(rec.total || rec.pace * rec.mins)} steps. Keep going as long as you like.</p>` : ""}
 <div class="walk-nums"><div><span class="big" id="my-steps">${fmtSteps(Math.round(L.mySteps))}</span><span class="sub">your steps</span></div><div><span class="big" id="their-steps">${fmtSteps(Math.round(L.theirSteps))}</span><span class="sub">${esc(L.name)}'s steps</span></div></div>
 <svg class="trail" viewBox="0 0 320 100" aria-hidden="true"><path id="trail" d="M14 72C58 20 104 20 140 54S214 94 258 54S298 22 306 30" fill="none" stroke="var(--line)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/>
 <text x="306" y="16" text-anchor="end" class="trail-label" id="trail-end">2,000 STEPS</text><circle id="them-dot" cx="0" cy="0" r="8" fill="var(--water)"/><circle id="me-dot" cx="0" cy="0" r="8" fill="var(--accent)"/></svg>
@@ -985,9 +1090,21 @@ ${rec && L.recEnded ? `<p class="rec-end">${esc(L.name)}'s walk ended at ${fmtSt
 <p class="sub small">${rec ? `${esc(L.name)} left these nods along the route. If you nod back, the nods find their way to ${esc(L.name)}.` : "A nod is the only thing either of you can send. It says you're out here too."}</p></div>
 </main>`;
 }
+// Out walking with nobody yet: no live walker and no shared walk. The walk counts anyway, and the next
+// person who starts is paired with you.
+function viewWalkWaiting(L) {
+return `<main class="page walkpage">
+<div class="walk-top"><span class="mono live-tag"><i class="livedot"></i>LIVE</span><span class="mono sub" id="walk-clock">0:00</span><button class="link small" data-act="endwalk">End walk</button></div>
+<h1 class="display sm">${L.gone ? `${esc(L.gone)} stopped walking.` : "You're the first one out."}</h1>
+<p class="sub">Nobody else is walking this minute. Keep going: the moment someone starts, you'll walk together, and your steps count either way.</p>
+<div class="walk-nums"><div><span class="big" id="my-steps">${fmtSteps(Math.round(L.mySteps))}</span><span class="sub">your steps</span></div><div><span class="big" id="their-steps">0</span><span class="sub">waiting for someone</span></div></div>
+<svg class="trail" viewBox="0 0 320 100" aria-hidden="true"><path id="trail" d="M14 72C58 20 104 20 140 54S214 94 258 54S298 22 306 30" fill="none" stroke="var(--line)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 8"/>
+<text x="306" y="16" text-anchor="end" class="trail-label" id="trail-end">2,000 STEPS</text><circle id="them-dot" cx="0" cy="0" r="8" fill="var(--water)" opacity="0"/><circle id="me-dot" cx="0" cy="0" r="8" fill="var(--accent)"/></svg>
+<p class="sub small center" id="walk-src">Starting your step counter.</p></main>`;
+}
 function viewWalkDone() {
 const w = S.walks[S.walks.length - 1]; if (!w) return viewCabinet();
-const head = w.kind === "recorded" ? `You walked ${w.mins} ${w.mins === 1 ? "minute" : "minutes"} with ${esc(w.name)}'s recorded walk.` : `You and ${esc(w.name)} walked together for ${w.mins} ${w.mins === 1 ? "minute" : "minutes"}.`;
+const head = !w.name ? `You walked for ${w.mins} ${w.mins === 1 ? "minute" : "minutes"}.` : w.kind === "recorded" ? `You walked ${w.mins} ${w.mins === 1 ? "minute" : "minutes"} with ${esc(w.name)}'s recorded walk.` : `You and ${esc(w.name)} walked together for ${w.mins} ${w.mins === 1 ? "minute" : "minutes"}.`;
 return `<main class="page walkpage"><p class="mono accent">WALK DONE</p><h1 class="display sm">${head}</h1>
 <div class="stats3"><div><span class="big">${fmtSteps(w.steps)}</span><span class="sub">your steps</span></div><div><span class="big">${fmtSteps(w.theirs)}</span><span class="sub">${esc(w.name)}'s steps</span></div><div><span class="big">${w.sent} / ${w.got}</span><span class="sub">nods sent and received</span></div></div>
 <p class="sub">${w.steps ? `Your ${fmt(milesFor(w.steps), 2)} ${unit()} went into the cabinet.` : "No steps counted on this one."}</p>
@@ -1336,7 +1453,7 @@ if (e.target.id === "reportnote" && ui.sheet) ui.sheet.note = e.target.value;
 app.addEventListener("change", (e) => {
 if (e.target.id === "keeper") { S.keeper = e.target.checked; save(); render(); }
 if (e.target.id === "simsteps") { S.simSteps = e.target.checked; save(); }
-if (e.target.id === "leftbehind") { const w = S.walks[S.walks.length - 1]; if (w) { w.left = e.target.checked; save(); if (w.left) toast("Your walk will keep someone company."); } }
+if (e.target.id === "leftbehind") { const w = S.walks[S.walks.length - 1]; if (w) { w.left = e.target.checked; save(); if (w.walkId && live()) API().then((api) => api.walkNowShare(w.walkId, w.left)).catch(() => toast("Elsewhere couldn't change that just now. Try again in a moment.")); if (w.left) toast("Your walk will keep someone company."); } }
 if (e.target.id === "mycity") { S.myCity = e.target.value; save(); render(); }
 if (e.target.id === "height") { if (!S.onboarded) ui.onboard.height = e.target.value; else { S.height = e.target.value ? Number(e.target.value) : null; save(); render(); } }
 });
@@ -1525,8 +1642,9 @@ case "walknow": await askMotion(); startLiveWalk(); break;
 case "endwalk": endLiveWalk(); break;
 case "walkprev": S.walkPreview = id || null; save(); route.keepScroll = true; render(); route.keepScroll = false; break;
 case "nod": {
-const L = S.liveWalk; if (!L || !nodsLeft()) break;
+const L = S.liveWalk; if (!L || !L.name || !nodsLeft()) break;
 logNod("you", L.name, { walk: L.startedAt, pair: L.kind === "elsewhere" });
+if (L.srv) { S.sentToday = (S.sentToday || 0) + 1; save(); route.keepScroll = true; render(); route.keepScroll = false; const nb2 = app.querySelector(".nod-btn"); if (nb2) nb2.classList.add("pop"); toast(`You nodded at ${L.name}.`); srvNod(L); break; }
 if (L.kind !== "recorded" && Math.random() < 0.65) L.nodBackAt = Date.now() + (6 + Math.random() * 14) * 1000;
 save(); route.keepScroll = true; render(); route.keepScroll = false;
 const nb = app.querySelector(".nod-btn"); if (nb) nb.classList.add("pop");

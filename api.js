@@ -183,3 +183,13 @@ export function stopNods() {
 if (channel) sb.removeChannel(channel);
 channel = null; channelPair = null;
 }
+// Walk now: a live walk with whoever else is out. The server pairs, counts and caps nods; the app sends
+// its step count every few seconds and draws what comes back.
+export const walkNowStart = () => rpc("walk_now_start", { tz: zone() });
+export const walkNowBeat = (steps) => rpc("walk_now_beat", { steps: Math.max(0, Math.round(steps || 0)), tz: zone() });
+export const walkNowRematch = () => rpc("walk_now_rematch", { tz: zone() });
+export const walkNowNod = (recording) => rpc("walk_now_nod", { recording: recording || null, tz: zone() });
+export const walkNowRecorded = () => rpc("walk_now_recorded", { tz: zone() });
+export const walkNowEnd = (steps) => rpc("walk_now_end", { steps: steps == null ? null : Math.max(0, Math.round(steps)), tz: zone() });
+export const walkNowShare = (walk, share) => rpc("walk_now_share", { walk, share: !!share });
+export const walkNowStatus = () => rpc("walk_now_status");
