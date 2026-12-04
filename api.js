@@ -61,6 +61,11 @@ export const myData = () => rpc("my_data");
 export const reportTrailmate = (reason, note) => rpc("report_trailmate", { reason, note: note || null });
 export const adminReports = (all) => rpc("admin_reports", { include_closed: !!all });
 export const closeReport = (id, outcome) => rpc("admin_close_report", { report_id: id, outcome });
+// Finishing a leg by mistake: the walker who finished can undo it for ten minutes.
+export const undoFinishLeg = () => rpc("undo_finish_leg");
+// Support: find a finished leg by either trail name and put the pair back together. Both are logged.
+export const adminFindLegs = (name) => rpc("admin_find_legs", { name });
+export const adminReconnect = (pairId, note) => rpc("admin_reconnect", { pair_id: pairId, note: note || null });
 // Postcards kept on the account. Saving only adds: the first save of a postcard wins.
 export const savePostcards = (cards) => rpc("save_postcards", { cards });
 export const myPostcards = () => rpc("my_postcards");

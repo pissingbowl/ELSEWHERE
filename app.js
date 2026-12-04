@@ -922,8 +922,31 @@ function viewFinished() {
 return `<main class="page onboard"><p class="mono accent">YOUR LEG IS COMPLETE</p><h1 class="display sm">Thank you for walking.</h1>
 <p class="lead">Your postcards are kept in Postcards, and the miles you walked are still part of the cabinet you filled together.</p>
 <p class="sub">Whenever you want to walk again, someone will be ready to walk with you.</p>
+${undoCard()}
 <button class="btn primary" data-act="newwalk">Start a new walk</button>
 ${live() ? `<button class="link small" data-act="go" data-to="settings">Settings</button>` : ""}</main>`;
+}
+// Finishing a leg by mistake can be undone for ten minutes. After that, support can reconnect the pair
+// from the admin card, as long as neither walker has moved on.
+const UNDO_MS = 10 * 60000;
+function undoCard() {
+const L = live() && S.srv && S.srv.last_pair;
+if (!L || !L.by_me || !L.ended_at) return "";
+const until = Date.parse(L.ended_at) + UNDO_MS;
+if (Date.now() > until) return `<p class="sub small">Finished by mistake? Support can still reconnect you with ${esc(L.partner_name)}, as long as neither of you has started with someone new.</p>`;
+return `<div class="card"><span class="mono accent">FINISHED BY MISTAKE?</span><p>You can take it back until ${new Date(until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, as long as ${esc(L.partner_name)} hasn't started with someone new.</p>
+<button class="btn" data-act="undofinish" ${ui.undoing ? "disabled" : ""}>Undo, keep walking with ${esc(L.partner_name)}</button></div>`;
+}
+function adminLegsHTML() {
+const legs = ui.legs;
+const list = !legs ? "" : !legs.length ? `<p class="sub small">No finished legs in the last 60 days match that name.</p>`
+: `<ul class="reports">${legs.map((x) => {
+const why = x.account_deleted ? "One of them deleted their account." : x.reported ? "This leg ended in a report." : x.either_paired_now ? "One of them is walking with someone else now." : "";
+return `<li><p><b>${esc(x.a_name)} &amp; ${esc(x.b_name)}</b>, finished ${esc(new Date(x.ended_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }))}${x.ended_by ? ` by ${esc(x.ended_by)}` : ""}</p>
+${why ? `<p class="sub small">${why}</p>` : `<div class="tools"><button class="btn sm" data-act="reconnect" data-id="${esc(String(x.id))}">Reconnect them</button></div>`}</li>`;
+}).join("")}</ul>`;
+return `<span class="mono sub">RECONNECT A LEG</span><p class="sub small">For a walker who finished by mistake. Their miles are put back the way they were.</p>
+<div class="inline"><input id="legname" placeholder="Trail name" autocomplete="off" value="${esc(ui.legName || "")}"><button class="btn sm" data-act="findlegs">Find</button></div>${list}`;
 }
 function viewFriends() {
 if (live()) {
@@ -1033,7 +1056,7 @@ ${isAdmin() ? `${live() ? "" : `<span class="mono sub">MOVE THE PAIR TO</span><d
 ${WALK_NOW ? `<span class="mono sub">WALK NOW PAIRS YOU WITH</span><div class="chips">${[["", "Whoever's out"], ["elsewhere", "Your Trailmate"], ["stranger", "A stranger"], ["recorded", "A recorded walk"]].map(([k, label]) => `<button class="pill${(S.walkPreview || "") === k ? " solid" : ""}" data-act="walkprev" data-id="${k}">${label}</button>`).join("")}</div>
 <label class="switch"><input type="checkbox" id="simsteps" ${S.simSteps ? "checked" : ""}><span>Simulate my steps on walks, even on a phone</span></label>` : ""}
 <p class="sub small">In Admin view Postcards lists every one and the dark vessels show their names.</p>` : ""}
-${isAdmin() && live() ? `<span class="mono sub">REPORTS FROM WALKERS</span>${adminReportsHTML()}` : ""}
+${isAdmin() && live() ? `<span class="mono sub">REPORTS FROM WALKERS</span>${adminReportsHTML()}${adminLegsHTML()}` : ""}
 <button class="link small" data-act="lockadmin">Turn off admin on this phone</button></div>`;
 }
 function sheet() {
@@ -1063,7 +1086,7 @@ return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialo
 <p>You and ${esc(tn)} have walked ${fmt(totals().pair)} ${unit()} together, and every one of those miles stays in the cabinet. ${esc(tn)} keeps walking, and someone new carries the next leg with them. Your postcards stay with you.</p>
 <span class="mono sub">LEAVE ${esc(tn).toUpperCase()} A LINE, IF YOU LIKE</span>
 <div class="chips">${PARTING_LINES.map((l, k) => `<button class="pill${pick === k ? " solid" : ""}" data-act="pickline" data-id="${k}">${esc(l)}</button>`).join("")}</div>
-<p class="sub small">Only need a break? Resting keeps your place for as long as you like.</p>
+<p class="sub small">Only need a break? Resting keeps your place for as long as you like. If you finish by mistake, you can undo it for ten minutes.</p>
 <button class="btn primary" data-act="finishleg">Finish my leg</button><button class="btn" data-act="restinstead">Rest instead</button></div>`;
 }
 if (ui.sheet.id === "report") {
@@ -1166,6 +1189,7 @@ const btn = app.querySelector('[data-act="ob-start"]'); if (btn) btn.disabled = 
 const warn = document.getElementById("agewarn"); if (warn) warn.hidden = !(age !== null && age < 18);
 }
 if (e.target.id === "lettertext") ui.draft = e.target.value;
+if (e.target.id === "legname") ui.legName = e.target.value;
 if (e.target.id === "reportnote" && ui.sheet) ui.sheet.note = e.target.value;
 });
 app.addEventListener("change", (e) => {
@@ -1281,6 +1305,28 @@ ui.exporting = false; route.keepScroll = true; render(); route.keepScroll = fals
 }
 case "adminreports": try { const api = await API(); ui.reports = await api.adminReports(false) || []; } catch (err) { toast("Couldn't load reports."); } route.keepScroll = true; render(); route.keepScroll = false; break;
 case "closereport": try { const api = await API(); await api.closeReport(id, b.dataset.out); ui.reports = (ui.reports || []).filter((x) => x.id !== id); toast("Report closed."); } catch (err) { toast("Couldn't close that report."); } route.keepScroll = true; render(); route.keepScroll = false; break;
+case "undofinish": {
+ui.undoing = true; softRender();
+try { const api = await API(); await api.undoFinishLeg(); S.walk.after = null; save(); await refresh(); go("cabinet"); toast("Undone. You're still walking together."); }
+catch (err) {
+const m = (err && err.message) || "";
+toast(/too late/.test(m) ? "It's been more than ten minutes, so support has to reconnect you."
+: /someone else/.test(m) ? "Your Trailmate has already started with someone new, so this leg can't reopen."
+: /new walk/.test(m) ? "One of you has started a new walk since, so this leg can't reopen."
+: "Elsewhere couldn't undo that just now. Try again in a moment.");
+}
+ui.undoing = false; softRender(); break;
+}
+case "findlegs": try { const api = await API(); ui.legs = await api.adminFindLegs((ui.legName || "").trim()) || []; } catch (err) { toast("Couldn't search legs."); } softRender(); break;
+case "reconnect": {
+const leg = (ui.legs || []).find((x) => String(x.id) === id); if (!leg) break;
+let note = null;
+try { note = window.prompt(`Reconnect ${leg.a_name} and ${leg.b_name}? Add a note for the support log (what the walker asked for).`, ""); } catch (err) { note = null; }
+if (note === null) break;
+try { const api = await API(); await api.adminReconnect(leg.id, note); ui.legs = ui.legs.filter((x) => x !== leg); toast(`${leg.a_name} and ${leg.b_name} are walking together again.`); }
+catch (err) { toast(`Couldn't reconnect: ${(err && err.message) || "try again"}.`); }
+softRender(); break;
+}
 case "lockadmin": S.admin = false; setView("free"); toast("Admin is off on this phone."); render(); break;
 case "jump": { const T = totals(), need = Number(b.dataset.mi) - T.pair; if (need > 0) logMiles(need); save(); toast(need > 0 ? `Added ${fmt(need)} ${unit()} to your walking.` : "The pair is already past that."); render(); break; }
 case "celebrate": ui.sheet = { id: "celebrate", m: id }; render(); break;
