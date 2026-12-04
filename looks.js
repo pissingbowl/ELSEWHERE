@@ -168,6 +168,150 @@ function topo(v, p, i, size) {
   return wrap(size, "lk-topo", inner);
 }
 
+// A fill window in outer coordinates for a shape drawn at translate(ox oy) scale(s).
+function box(v, p, ox, oy, s) {
+  const lo = s * v.b[0], hi = s * v.b[1];
+  if (v.dir === "right") { const w = r2((hi - lo) * p); return { x: r2(ox + lo), y: 0, w, h: 100, vb: r2(ox + lo) + " 0 " + w + " 100" }; }
+  const hh = r2((hi - lo) * p), y = v.dir === "up" ? r2(oy + hi - hh) : r2(oy + lo);
+  return { x: 0, y, w: 100, h: hh, vb: "0 " + y + " 100 " + hh };
+}
+const at = (ox, oy, s) => 'transform="translate(' + r2(ox) + " " + r2(oy) + ") scale(" + s + ')"';
+const spark = (x, y, r, fill, delay) =>
+  '<path class="or-spark" style="animation-delay:' + delay + 's" d="M' + x + " " + r2(y - r) + "L" + r2(x + r * 0.25) + " " + r2(y - r * 0.25) + "L" + r2(x + r) + " " + y + "L" + r2(x + r * 0.25) + " " + r2(y + r * 0.25) + "L" + x + " " + r2(y + r) + "L" + r2(x - r * 0.25) + " " + r2(y + r * 0.25) + "L" + r2(x - r) + " " + y + "L" + r2(x - r * 0.25) + " " + r2(y - r * 0.25) + 'Z" fill="' + fill + '"/>';
+
+// ---------------------------------------------------------------- Ornaments
+function ornaments(v, p, i, size, h) {
+  const col = [SUN, SKY, MEADOW, BLOOM][i % 4], T = at(27, 34, 0.46);
+  const inner =
+    '<g class="lk-swing" style="animation-delay:' + (-i * 0.41).toFixed(2) + 's">' +
+    '<path d="M50 0V14" stroke="' + INK + '" stroke-width="1.4"/>' +
+    '<circle cx="50" cy="13" r="2.6" fill="none" stroke="' + INK + '" stroke-width="1.4"/>' +
+    (p >= 1 ? '<circle class="lk-glow" cx="50" cy="58" r="42" fill="' + col + '"/>' : "") +
+    '<circle cx="50" cy="58" r="34" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2"/>' +
+    '<path d="M17 50Q50 60 83 50M17 67Q50 77 83 67" fill="none" stroke="' + col + '" stroke-width="2.6" opacity="0.35"/>' +
+    "<g " + T + '><path d="' + v.d + '" fill="#E6E8F2"/></g>' +
+    h.nested(box(v, p, 27, 34, 0.46), "<g " + T + '><path d="' + v.d + '" fill="' + col + '"/></g>') +
+    "<g " + T + '><path d="' + v.d + '" fill="none" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/></g>' +
+    '<rect x="43" y="16" width="14" height="9" rx="2" fill="' + DAYL + '" stroke="' + INK + '" stroke-width="1.6"/>' +
+    '<path d="M29 46Q32 35 43 31" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="0.9"/>' +
+    (p > 0 ? spark(20, 34, 5, DAYL, (-i * 0.3).toFixed(1)) + spark(83, 44, 4, col, (-i * 0.3 - 0.8).toFixed(1)) + spark(78, 90, 3.5, DAYL, (-i * 0.3 - 1.6).toFixed(1)) : "") +
+    "</g>";
+  return wrap(size, "lk-orn", inner);
+}
+
+// ---------------------------------------------------------------- Lava lamps
+function lava(v, p, i, size, h) {
+  const id = uid(v, i, "l"), s = shapeOf(v), n = p >= 1 ? 5 : p > 0 ? Math.max(1, Math.round(p * 5)) : 0;
+  let blobs = "";
+  for (let k = 0; k < n; k++) {
+    const x = r2(s.x0 + (s.x1 - s.x0) * (0.2 + 0.6 * hash(v.id + "lx" + k))), r = r2(3.5 + hash(v.id + "lr" + k) * 3.5);
+    const rise = -Math.round((s.y1 - s.y0) * (0.45 + 0.4 * hash(v.id + "lh" + k)));
+    const dur = (6 + hash(v.id + "ld" + k) * 5).toFixed(1), del = (-hash(v.id + "le" + k) * 9).toFixed(1);
+    blobs += '<circle class="lv-blob" cx="' + x + '" cy="' + r2(s.y1 - r - 2) + '" r="' + r + '" fill="' + (k % 2 ? DAYL : "#FF8A4C") + '" style="--rise:' + rise + "px;--bx:" + Math.round((hash(v.id + "lb" + k) - 0.5) * 20) + "px;animation-duration:" + dur + "s;animation-delay:" + del + 's"/>';
+  }
+  const inner =
+    '<defs><clipPath id="' + id + '"><path d="' + v.d + '"/></clipPath></defs>' +
+    (p >= 1 ? '<ellipse class="lk-glow" cx="' + r2(s.cx) + '" cy="' + r2(s.cy) + '" rx="' + r2((s.x1 - s.x0) * 0.62) + '" ry="' + r2((s.y1 - s.y0) * 0.62) + '" fill="' + DAYL + '"/>' : "") +
+    '<path d="' + v.d + '" fill="#FFE1EE"/>' +
+    '<g clip-path="url(#' + id + ')">' + h.nested(box(v, p, 0, 0, 1), '<path d="' + v.d + '" fill="#FFB27A"/>') + '<g class="lv-tilt">' + blobs + "</g></g>" +
+    '<path d="' + v.d + '" fill="none" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>';
+  return wrap(size, "lk-lava", inner);
+}
+
+// ---------------------------------------------------------------- Kites
+function kites(v, p, i, size, h) {
+  const id = uid(v, i, "k"), col = [SUN, BLOOM, MEADOW, SKY][i % 4], y = r2(50 - 44 * p), T = at(29, y, 0.42), cy = r2(y + 21);
+  let bows = "";
+  for (let k = 0; k < 3; k++) {
+    const by = r2(y + 47 + k * 8);
+    bows += '<path d="M47 ' + by + "L53 " + r2(by - 3) + "L53 " + r2(by + 3) + 'Z" fill="' + [DAYL, col, SKY][k] + '" stroke="' + INK + '" stroke-width="0.8"/>';
+  }
+  const inner =
+    '<defs><clipPath id="' + id + '"><rect x="3" y="3" width="94" height="94" rx="12"/></clipPath></defs>' +
+    '<g clip-path="url(#' + id + ')"><rect x="3" y="3" width="94" height="94" fill="#D8EEFF"/>' +
+    '<g class="kt-cloud" style="animation-delay:' + (-i * 1.7).toFixed(1) + 's"><path d="M0 26a5 5 0 0 1 9-3a6 6 0 0 1 11 2a4 4 0 0 1 0 8H2a4 4 0 0 1-2-7z" fill="#FFFFFF"/></g>' +
+    '<g class="kt-cloud b" style="animation-delay:' + (-i * 1.7 - 6).toFixed(1) + 's"><path d="M0 64a4 4 0 0 1 7-2a5 5 0 0 1 9 2a3 3 0 0 1 0 6H2a3 3 0 0 1-2-6z" fill="#FFFFFF"/></g>' +
+    '<path d="M3 86Q30 76 58 86T97 84V97H3Z" fill="#9FE3B4"/></g>' +
+    '<rect x="3" y="3" width="94" height="94" rx="12" fill="none" stroke="' + INK + '" stroke-width="1.6"/>' +
+    '<path d="M14 90Q30 ' + r2(y + 70) + " 50 " + r2(y + 42) + '" fill="none" stroke="' + INK + '" stroke-width="0.9" opacity="0.7"/>' +
+    '<circle cx="14" cy="90" r="2.4" fill="' + INK + '"/>' +
+    '<g class="kt-tilt" style="transform-origin:50px ' + cy + 'px"><g class="kt-fly" style="transform-origin:50px ' + cy + "px;animation-delay:" + (-i * 0.53).toFixed(2) + 's">' +
+    '<g class="kt-tail" style="animation-delay:' + (-i * 0.2).toFixed(1) + 's"><path d="M50 ' + r2(y + 42) + "q4 6 0 12t0 12t0 10" + '" fill="none" stroke="' + INK + '" stroke-width="0.9"/>' + bows + "</g>" +
+    "<g " + T + '><path d="' + v.d + '" fill="#FFFFFF"/></g>' +
+    h.nested(box(v, p, 29, y, 0.42), "<g " + T + '><path d="' + v.d + '" fill="' + col + '"/></g>') +
+    "<g " + T + '><path d="' + v.d + '" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/></g>' +
+    "</g></g>";
+  return wrap(size, "lk-kite", inner);
+}
+
+// ---------------------------------------------------------------- Paper boats
+function boats(v, p, i, size, h) {
+  const id = uid(v, i, "b"), L = r2(90 - 36 * p), T = at(31, L - 44, 0.38), col = [SUN, BLOOM, DAYL, MEADOW][i % 4];
+  let wave = "M-100 " + L;
+  for (let k = 0; k < 12; k++) wave += "q12.5 -2.4 25 0t25 0";
+  wave += "V140H-100Z";
+  const drops = [-8, 6, 12].map((dx, k) => '<circle class="bt-drop" cx="' + (44 + k * 6) + '" cy="' + r2(L - 2) + '" r="1.4" fill="#5DB8FF" style="--dx:' + dx + 'px"/>').join("");
+  const inner =
+    '<defs><clipPath id="' + id + '"><rect x="3" y="3" width="94" height="94" rx="12"/></clipPath></defs>' +
+    '<g clip-path="url(#' + id + ')"><rect x="3" y="3" width="94" height="94" fill="#F1FCFC"/>' +
+    '<g class="bt-tilt" style="transform-origin:50px ' + L + 'px"><g class="bt-rock" style="transform-origin:50px ' + L + "px;animation-delay:" + (-i * 0.47).toFixed(2) + 's">' +
+    "<g " + T + '><path d="' + v.d + '" fill="#FFFFFF"/></g>' +
+    h.nested(box(v, p, 31, L - 44, 0.38), "<g " + T + '><path d="' + v.d + '" fill="' + col + '"/></g>') +
+    "<g " + T + '><path d="' + v.d + '" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/></g>' +
+    '<path d="M24 ' + r2(L - 6) + "H76L67 " + r2(L + 4) + "H33Z" + '" fill="#FFFFFF" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '<path d="M50 ' + r2(L - 6) + "L44 " + r2(L + 4) + "M50 " + r2(L - 6) + "L56 " + r2(L + 4) + '" stroke="' + INK + '" stroke-width="0.8" opacity="0.5"/>' +
+    "</g></g>" + drops +
+    '<g class="bt-wave"><path d="' + wave + '" fill="#5DB8FF" opacity="0.92"/></g>' +
+    '<rect x="3" y="' + r2(L + 7) + '" width="94" height="100" fill="#3D8BFF" opacity="0.35"/></g>' +
+    '<rect x="3" y="3" width="94" height="94" rx="12" fill="none" stroke="' + INK + '" stroke-width="1.6"/>';
+  return wrap(size, "lk-boat", inner);
+}
+
+// ---------------------------------------------------------------- Gardens
+function garden(v, p, i, size, h) {
+  const id = uid(v, i, "d"), s = shapeOf(v), T = at(19, 4, 0.62), greens = [MEADOW, "#4FD99A", "#0F9A57", "#7FE0A0"];
+  let leaves = "", flowers = "", petals = "";
+  for (let r = 0; r < 11; r++) for (let q = 0; q < 11; q++) {
+    const x = r2(q * 10 + (r % 2 ? 5 : 0)), y = r2(r * 10 + 2);
+    leaves += '<circle cx="' + x + '" cy="' + y + '" r="7.2" fill="' + greens[Math.floor(hash(v.id + "g" + r + "x" + q) * 4)] + '"/>';
+  }
+  for (let k = 0; k < 7; k++) {
+    const x = r2(s.x0 + (s.x1 - s.x0) * hash(v.id + "fx" + k)), y = r2(s.y0 + (s.y1 - s.y0) * hash(v.id + "fy" + k)), c = [BLOOM, DAYL, "#FFFFFF"][k % 3];
+    flowers += '<g class="gd-flower" style="animation-delay:' + (-k * 0.4 - i * 0.2).toFixed(1) + 's"><circle cx="' + x + '" cy="' + y + '" r="4.6" fill="' + c + '"/><circle cx="' + x + '" cy="' + y + '" r="1.8" fill="' + (c === DAYL ? SUN : DAYL) + '"/></g>';
+  }
+  for (let k = 0; k < 4; k++) petals += '<circle class="gd-petal" cx="' + (34 + k * 10) + '" cy="' + (30 + (k % 2) * 12) + '" r="2" fill="' + BLOOM + '" style="--dx:' + ((k % 2 ? 1 : -1) * (6 + k * 2)) + 'px"/>';
+  const inner =
+    '<defs><clipPath id="' + id + '"><path d="' + v.d + '"/></clipPath></defs>' +
+    '<rect x="48.5" y="60" width="3" height="12" fill="#8A5A2B"/>' +
+    '<g class="gd-sway">' +
+    "<g " + T + '><path d="' + v.d + '" fill="#EAF7EA" stroke="#7FCB8F" stroke-width="1.6" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></g>' +
+    h.nested(box(v, p, 19, 4, 0.62), "<g " + T + '><g clip-path="url(#' + id + ')"><g class="gd-leaves">' + leaves + "</g>" + (p > 0.3 ? flowers : "") + "</g></g>") +
+    "</g>" + petals +
+    '<path d="M32 74H68L64 96H36Z" fill="' + SUN + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>' +
+    '<path d="M29 69H71V75H29Z" fill="' + DAYL + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>';
+  return wrap(size, "lk-garden", inner);
+}
+
+// ---------------------------------------------------------------- Hourglasses
+function hourglass(v, p, i, size, h) {
+  const id = uid(v, i, "o"), U = "M24 10H76C76 30 58 38 53 48H47C42 38 24 30 24 10Z", L = "M47 52H53C58 62 76 70 76 90H24C24 70 42 62 47 52Z";
+  const sand = v.kind === "w" ? SKY : "#F2B53A", top = r2(12 + 36 * p), T = at(32, 54, 0.34);
+  const puffs = [-10, -3, 5, 11].map((dx, k) => '<circle class="hg-puff" cx="' + (44 + k * 4) + '" cy="84" r="2" fill="#F2B53A" style="--dx:' + dx + 'px"/>').join("");
+  const inner =
+    '<defs><clipPath id="' + id + 'u"><path d="' + U + '"/></clipPath><clipPath id="' + id + 'l"><path d="' + L + '"/></clipPath></defs>' +
+    '<path d="M18 10V90M82 10V90" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="' + U + '" fill="#F3FAFF"/><path d="' + L + '" fill="#F3FAFF"/><rect x="47" y="47" width="6" height="6" fill="#F3FAFF"/>' +
+    (p < 1 ? '<g clip-path="url(#' + id + 'u)"><rect x="0" y="' + top + '" width="100" height="60" fill="' + DAYL + '"/></g>' : "") +
+    '<g clip-path="url(#' + id + 'l)">' + "<g " + T + '><path d="' + v.d + '" fill="#F3E6C8"/></g>' +
+    h.nested(box(v, p, 32, 54, 0.34), "<g " + T + '><path d="' + v.d + '" fill="' + sand + '"/></g>') + "</g>" +
+    (p > 0 && p < 1 ? '<path class="hg-stream" d="M50 47V86" stroke="#F2B53A" stroke-width="1.8" stroke-dasharray="2 3" stroke-linecap="round"/>' : "") +
+    '<path d="' + U + '" fill="none" stroke="' + INK + '" stroke-width="1.6"/><path d="' + L + '" fill="none" stroke="' + INK + '" stroke-width="1.6"/>' +
+    '<path d="M30 16Q32 26 40 32" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<rect x="12" y="4" width="76" height="7" rx="2" fill="' + SUN + '" stroke="' + INK + '" stroke-width="1.6"/>' +
+    '<rect x="12" y="89" width="76" height="7" rx="2" fill="' + SUN + '" stroke="' + INK + '" stroke-width="1.6"/>' + puffs;
+  return wrap(size, "lk-hg", inner);
+}
+
 export const LOOKS = {
   snow: { svg: snow, done: "SNOWED IN" },
   gumballs: { svg: gumballs, done: "FULL" },
@@ -175,13 +319,25 @@ export const LOOKS = {
   pixels: { svg: pixels, done: "CLEARED" },
   aquarium: { svg: aquarium, done: "STOCKED" },
   topo: { svg: topo, done: "MAPPED" },
+  ornaments: { svg: ornaments, done: "LIT" },
+  lava: { svg: lava, done: "GLOWING" },
+  kites: { svg: kites, done: "SOARING" },
+  boats: { svg: boats, done: "AFLOAT" },
+  garden: { svg: garden, done: "IN BLOOM" },
+  hourglass: { svg: hourglass, done: "POURED" },
 };
 
 export const LOOK_MENU = [
   { id: "snow", name: "Snow globes", note: "Snow settles over each scene. Shake for a blizzard.", glyph: "M12 3a7.5 7.5 0 1 0 .01 0z M6 21h12 M8 18l-1.5 3 M16 18l1.5 3 M10 9h.01 M14 12h.01" },
+  { id: "ornaments", name: "Ornaments", note: "Glass baubles light up and swing. Shake to set them spinning.", glyph: "M12 7a7 7 0 1 0 .01 0z M10 3h4v4h-4z M5.5 13.5h13" },
   { id: "gumballs", name: "Gumball machines", note: "Every mile drops in more color. Shake to rattle them.", glyph: "M12 3a7 7 0 1 0 .01 0z M8 16l-1.5 5h11L16 16 M9 9h.01 M14 8h.01 M12 12h.01" },
   { id: "holo", name: "Holographic cards", note: "Rainbow foil that slides as you tilt.", glyph: "M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M8 15l8-8" },
   { id: "pixels", name: "Pixel art", note: "Pixels light up one by one. Shake for a glitch.", glyph: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z" },
   { id: "aquarium", name: "Aquariums", note: "Water rises, and fish move in when it's full.", glyph: "M3 6h18v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 11c3-2 6 2 9 0s6 2 9 0 M9 15l2-1.5v3z" },
   { id: "topo", name: "Topographic maps", note: "Contours color in from the valley floor up.", glyph: "M12 4c5 0 8 3 8 8s-3 8-8 8-8-3-8-8 3-8 8-8z M12 8c2.5 0 4 1.5 4 4s-1.5 4-4 4-4-1.5-4-4 1.5-4 4-4z" },
+  { id: "lava", name: "Lava lamps", note: "Wax gathers and climbs. Shake to break it apart.", glyph: "M9 3h6l3 14H6z M8 21h8 M8 17l-1 4 M16 17l1 4 M11 9h.01 M13 13h.01" },
+  { id: "kites", name: "Kites", note: "Each kite climbs higher as the miles add up.", glyph: "M12 3l6 7-6 7-6-7z M12 17q2 2 0 4" },
+  { id: "boats", name: "Paper boats", note: "Boats ride up on rising water and rock with the tilt.", glyph: "M3 15h18l-3 4H6z M12 4v11 M12 5l5 8h-5" },
+  { id: "garden", name: "Gardens", note: "Topiaries leaf out and flower. Shake to drop petals.", glyph: "M12 21v-7 M12 14c-4 0-6-3-6-6 3 0 6 2 6 6z M12 14c4 0 6-3 6-6-3 0-6 2-6 6z M8 21h8" },
+  { id: "hourglass", name: "Hourglasses", note: "Sand pours down and piles into the shape.", glyph: "M6 3h12 M6 21h12 M7 3c0 5 5 6 5 9s-5 4-5 9 M17 3c0 5-5 6-5 9s5 4 5 9" },
 ];
