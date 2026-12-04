@@ -1,4 +1,6 @@
 import { VESSELS, WAYPOINTS, HIDDEN, FAMILIES, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
+import { LOCAL, LOCAL_MILES, findLocal } from "./local.js";
+import { TAGLINE, SUPPORT_EMAIL } from "./config.js";
 /* ------------------------------------------------------------------ */
 /* Storage and state                                                   */
 /* ------------------------------------------------------------------ */
@@ -381,6 +383,8 @@ const mark = (id) => { if (!S.seen[id]) { S.seen[id] = { at: now(), day: dayNumb
 for (const v of VESSELS) if (T.pair >= v.mi) mark(v.id);
 for (const w of WAYPOINTS) if (T.pair >= w.mi) mark(w.id);
 for (const id of hiddenFound(T)) mark(id);
+// Local postcards are yours alone, so they never carry a Trailmate's name.
+for (const l of LOCAL) if (!S.seen[l.id] && localMiles(l.id) >= LOCAL_MILES) { S.seen[l.id] = { at: now(), day: dayNumber(), me: youName() || null, with: null }; fresh.push(l.id); }
 const w = S.walk;
 if (w && w.relay && !w.relay.rewarded && w.them && yourMilesSince(w.relay.since) + theirMilesSince(w.relay.since) >= 25) {
 w.relay.rewarded = true; toast("You earned the relay vessel and the relay style.");
@@ -397,8 +401,8 @@ if (crossed && S.collInit && !ui.sheet) ui.sheet = { id: "celebrate", m: crossed
 if (crossed || !S.collInit) { S.collInit = true; save(); }
 if (fresh.length) { save(); const id = fresh[fresh.length - 1]; const c = cardOf(id); toast(`Postcard: ${c.card[0]}`, id); }
 }
-function cardOf(id) { return VESSELS.find((v) => v.id === id) || WAYPOINTS.find((w) => w.id === id) || HIDDEN.find((h) => h.id === id); }
-function kindOf(id) { return id.startsWith("wp-") ? "waypoint" : id.startsWith("h-") ? "found" : "vessel"; }
+function cardOf(id) { return VESSELS.find((v) => v.id === id) || WAYPOINTS.find((w) => w.id === id) || HIDDEN.find((h) => h.id === id) || LOCAL.find((l) => l.id === id); }
+function kindOf(id) { return id.startsWith("wp-") ? "waypoint" : id.startsWith("h-") ? "found" : id.startsWith("l-") ? "local" : "vessel"; }
 /* ------------------------------------------------------------------ */
 /* Drawing the vessels                                                 */
 /* ------------------------------------------------------------------ */
@@ -502,6 +506,8 @@ ${p > 0 ? `<g clip-path="url(#jarBody)"><g class="jar-slosh" style="animation-de
 <g transform="translate(28 46) scale(0.44)"><path d="${v.d}" fill="none" stroke="#E9DEC8" stroke-opacity="0.38" stroke-width="2.6"/></g>
 <path d="M22 48V80" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="3" stroke-linecap="round"/></svg>`;
 }
+// Hidden and local postcards carry their own shape instead of filling a vessel.
+function shaped(id) { return id.startsWith("h-") || id.startsWith("l-"); }
 const hiddenAsVessel = (h) => ({ id: h.id, name: h.name, d: h.d, dir: "up", b: [0, 100], kind: "l", mi: 0 });
 function darkSVG(h, size) {
 return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><path d="${h.d}" class="dark-fill"/></svg>`;
@@ -530,25 +536,27 @@ const tabs = (active) => `<nav class="tabs">${[["cabinet", "Cabinet"], ["togethe
 const legalLink = (href, label) => `<a href="./${href}" target="_blank" rel="noopener">${label}</a>`;
 const keeperTag = () => (S.keeper ? "" : `<span class="tag">Keeper</span>`);
 function viewWelcome() {
-return `<div class="landing"><main class="page onboard landing-main"><div class="ob-art">${vesselSVGStatic()}</div>
+return oneTagline(`<div class="landing"><main class="page onboard landing-main"><div class="ob-art">${vesselSVGStatic()}</div>
 <p class="mono accent">LIMINAL ODDITIES</p><h1 class="display">Elsewhere</h1>
-<p class="landing-hero">Nobody walks alone.</p>
+<p class="landing-hero">${esc(TAGLINE)}</p>
 <p class="lead">Somewhere else, someone is walking too. For a year, your miles and theirs fill one cabinet of journeys, from the top of the Eiffel Tower to the bottom of the sea.</p>
 <p class="sub">Your Trailmate knows you by a trail name and by your miles, and that's all either of you ever learns.</p>
 ${"standalone" in navigator && !standalone() ? `<p class="sub small">Add Elsewhere to your Home Screen before you begin: in Safari, tap Share, then <b>Add to Home Screen</b>. The Home Screen version keeps its own walk, separate from Safari's.</p>` : ""}
 <p class="sub small">No ads, no tracking cookies and no location, ever. ${legalLink("privacy.html", "Privacy")} · ${legalLink("cookies.html", "Cookies")} · ${legalLink("terms.html", "Terms")}</p>
 <button class="btn primary" data-act="ob-age">Begin</button>
-${ui.providers && ui.providers.length ? `<button class="link small center signin-link" data-act="go" data-to="signin">Already walking? Sign in</button>` : ""}</main>${landingPhone()}</div>`;
+${ui.providers && ui.providers.length ? `<button class="link small center signin-link" data-act="go" data-to="signin">Already walking? Sign in</button>` : ""}</main>${landingPhone()}</div>`);
 }
+// When the headline is the welcome line itself, the page says it once.
+function oneTagline(html) { return html.replace(`<p class="welcome-line">${TAGLINE}</p>`, ""); }
 // Wide screens show a phone beside the welcome: an example pair, so a visitor on a laptop sees what the walk looks like.
 // It is a picture only, hidden from screen readers and from phones, where the welcome itself is the app.
 function landingPhone() {
 const bar = (pct, cls) => `<span class="lp-bar"><i class="${cls}" style="width:${pct}%"></i></span>`;
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
-<p class="lp-mono">DAY 12 · TOGETHER</p><p class="lp-title">Walking with Reed</p>
-<div class="lp-card"><p class="lp-mono">THIS WEEK</p>
-<p class="lp-row"><span class="lp-dot you"></span>You<b>14.2 mi</b></p>${bar(71, "you")}
-<p class="lp-row"><span class="lp-dot them"></span>Reed<b>11.8 mi</b></p>${bar(59, "them")}</div>
+<p class="lp-mono">DAY 12 · TOGETHER</p><p class="lp-title">Reed's out walking too</p>
+<div class="lp-card"><p class="lp-mono">TOGETHER THIS WEEK</p>
+<p class="lp-row lp-total">26 mi<b></b></p><span class="lp-bar stack"><i class="you" style="width:44%"></i><i class="them" style="width:36%"></i></span>
+<p class="lp-row lp-key"><span class="lp-dot you"></span>You<span class="lp-dot them"></span>Reed</p></div>
 <div class="lp-card"><p class="lp-mono">IN THE CABINET</p><p class="lp-big">Up the Eiffel Tower</p><p class="lp-sub">0.4 mi to the top, together</p>${bar(82, "both")}</div>
 <p class="lp-toast">Reed nodded at you</p></div></aside>`;
 }
@@ -750,7 +758,7 @@ return `<div class="card coll"${last ? ` style="--tc:${last.color}"` : ""}>
 <div class="coll-head"><span class="mono accent">EVERYONE, TOGETHER</span>${last ? `<span class="mono tierchip">${glyphSVG(last.glyph, 12)}${esc(last.name.toUpperCase())}</span>` : ""}</div>
 ${week ? `<p class="coll-week">${glyphSVG(last.glyph, 20)}<span><b>${esc(last.name)} week.</b> ${esc(last.line)}</span></p>` : ""}
 <span class="coll-num" id="coll-steps">${fmtSteps(Math.floor(C.steps / 1e5) * 1e5)}</span><span class="sub">steps taken by everyone on Elsewhere</span>
-<div class="coll-row"><div><span class="big" id="coll-mi">${fmt(Math.floor(C.mi / 100) * 100)}</span><span class="sub">${unit()} together</span></div><div><span class="big">${fmtSteps(C.walkers)}</span><span class="sub">walking today</span></div><div><span class="big">${passed.length} of ${COLL_MILESTONES.length}</span><span class="sub">milestones</span></div></div>
+<div class="coll-row${C.walkers > 0 ? "" : " two"}"><div><span class="big" id="coll-mi">${fmt(Math.floor(C.mi / 100) * 100)}</span><span class="sub">${unit()} together</span></div>${C.walkers > 0 ? `<div><span class="big">${fmtSteps(C.walkers)}</span><span class="sub">walking today</span></div>` : ""}<div><span class="big">${passed.length} of ${COLL_MILESTONES.length}</span><span class="sub">milestones</span></div></div>
 ${next ? `<span class="mono sub">NEXT: ${esc(next.name.toUpperCase())}</span><span class="bar coll-bar"><span id="coll-bar" style="width:${Math.floor(pct)}%"></span></span><span class="sub small" id="coll-left">${fmt(Math.ceil((next.mi - C.mi) / 1000) * 1000)} ${unit()} to go</span>` : `<span class="sub">Every milestone is behind us. The walk goes on.</span>`}
 <div class="coll-chips">${COLL_MILESTONES.map((m) => `<span class="chip${C.mi >= m.mi ? " done" : ""}">${esc(m.name)}</span>`).join("")}</div>
 <p class="sub small">${live() ? "Every walker's real miles, added up, yours included." : "Your miles are in this number. In the prototype, everyone else's are simulated."}</p></div>`;
@@ -836,25 +844,26 @@ ${p >= 1 ? `<p class="pc-title">${esc(v.card[0])}</p><p class="pc-text">${esc(S.
 function keeperNote(text = "Keepers see the full postcard.") { return `<button class="link small" data-act="sheet" data-id="keeper">${text}</button>`; }
 function viewPostcard(id) {
 const c = cardOf(id); const seen = S.seen[id];
-const v = id.startsWith("h-") ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
+const v = shaped(id) ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
 const kind = kindOf(id);
 return `<main class="page"><button class="back" data-act="back">${icon("back", 18)}Back</button>
 <div class="card postcard"><div class="pc-art style-${look()}">${look() === "plates" ? `<span class="plate-card big">${vesselSVG(v, 1, 0, 160)}</span>` : vesselSVG(v, 1, 0, 170)}</div>
-<p class="mono accent">${seen ? `DAY ${seen.day} · ` : ""}${kind === "waypoint" ? "WAYPOINT" : kind === "found" ? "FOUND" : "VESSEL FULL"}${seen && seen.inherited ? " · BEFORE YOU JOINED" : ""}${seen ? "" : " · ADMIN PREVIEW"}</p>
+<p class="mono accent">${seen ? `DAY ${seen.day} · ` : ""}${kind === "waypoint" ? "WAYPOINT" : kind === "found" ? "FOUND" : kind === "local" ? "LOCAL POSTCARD" : "VESSEL FULL"}${seen && seen.inherited ? " · BEFORE YOU JOINED" : ""}${seen ? "" : " · ADMIN PREVIEW"}</p>
 <h1 class="display sm">${esc(c.card[0])}</h1><p class="pc-text lg">${esc(S.keeper ? c.card[1] : firstSentence(c.card[1]))}</p>${S.keeper ? "" : keeperNote()}</div></main>`;
 }
 function viewJournal() {
 const items = Object.entries(S.seen).filter(([id]) => cardOf(id)).sort((a, b) => b[1].at - a[1].at);
-const unreached = isAdmin() ? [...VESSELS, ...WAYPOINTS, ...HIDDEN].filter((c) => !S.seen[c.id]) : [];
+const unreached = isAdmin() ? [...VESSELS, ...WAYPOINTS, ...HIDDEN, ...LOCAL].filter((c) => !S.seen[c.id]) : [];
 return `<main class="page"><header class="top"><span class="mono">JOURNAL</span><span class="mono">${items.length} POSTCARDS</span></header>
 <h1 class="display">Postcards</h1>
-${items.length ? `<ul class="journal">${items.map(([id, s]) => { const c = cardOf(id); const k = kindOf(id); const v = id.startsWith("h-") ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
+<button class="link small" data-act="go" data-to="settings">${S.here ? `Walking in ${esc(S.here.name)}` : "Traveling? Local postcards come from the city you're walking in"}</button>
+${items.length ? `<ul class="journal">${items.map(([id, s]) => { const c = cardOf(id); const k = kindOf(id); const v = shaped(id) ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
 return `<li><button data-act="postcard" data-id="${id}"><svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><path d="${v.d}" fill="${v.kind === "w" ? "var(--water)" : "var(--accent)"}"/></svg>
-<span class="j-body"><span class="mono sub">DAY ${s.day} · ${k === "waypoint" ? "WAYPOINT" : k === "found" ? "FOUND TOGETHER" : "VESSEL FULL"}${s.inherited ? " · BEFORE YOU JOINED" : ""}</span><span class="j-title">${esc(c.card[0])}</span></span></button></li>`; }).join("")}</ul>`
+<span class="j-body"><span class="mono sub">DAY ${s.day} · ${k === "waypoint" ? "WAYPOINT" : k === "found" ? "FOUND TOGETHER" : k === "local" ? "LOCAL POSTCARD" : "VESSEL FULL"}${s.inherited ? " · BEFORE YOU JOINED" : ""}</span><span class="j-title">${esc(c.card[0])}</span></span></button></li>`; }).join("")}</ul>`
 : `<p class="sub">Your first postcard arrives at the top of the Eiffel Tower, about a thousand feet from here.</p>`}
-${unreached.length ? `<h2 class="display xs">Not reached yet</h2><ul class="journal">${unreached.map((c) => { const v = c.id.startsWith("h-") ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
+${unreached.length ? `<h2 class="display xs">Not reached yet</h2><ul class="journal">${unreached.map((c) => { const v = shaped(c.id) ? hiddenAsVessel(c) : VESSELS.find((x) => x.id === (c.vessel || c.id));
 return `<li><button data-act="postcard" data-id="${c.id}"><svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><path d="${v.d}" fill="var(--line)"/></svg>
-<span class="j-body"><span class="mono sub">ADMIN PREVIEW · ${kindOf(c.id) === "waypoint" ? "WAYPOINT" : kindOf(c.id) === "found" ? "HIDDEN" : "VESSEL"}</span><span class="j-title">${esc(c.card[0])}</span></span></button></li>`; }).join("")}</ul>` : ""}
+<span class="j-body"><span class="mono sub">ADMIN PREVIEW · ${kindOf(c.id) === "waypoint" ? "WAYPOINT" : kindOf(c.id) === "found" ? "HIDDEN" : kindOf(c.id) === "local" ? "LOCAL" : "VESSEL"}</span><span class="j-title">${esc(c.card[0])}</span></span></button></li>`; }).join("")}</ul>` : ""}
 </main>${tabs("journal")}`;
 }
 /* Walk now: pair instantly with your Trailmate if they're out, else a stranger who is walking,
@@ -1053,14 +1062,15 @@ S.walks.push({ at: now(), name: L.name || L.gone || null, kind: L.kind, steps, t
 if (S.walks.length > 100) S.walks = S.walks.slice(-100);
 S.liveWalk = null; releaseWake(); save(); go("walkdone");
 }
+function tagLabel() { return TAGLINE.replace(/[.!]$/, "").toUpperCase(); }
 function walkNowCard() {
 if (!WALK_NOW) return "";
 if (S.liveWalk) return `<button class="card walknow" data-act="go" data-to="walk"><span class="mono accent"><i class="livedot"></i>WALK IN PROGRESS</span><span class="wn-title">${S.liveWalk.name ? `You're walking with ${esc(S.liveWalk.name)}.` : "You're out walking."}</span><span class="sub">Tap to go back to your walk.</span></button>`;
 const outNow = srvWalk() ? S.walkOut || 0 : walkingNow();
-if (srvWalk()) return `<div class="card walknow"><span class="mono accent">NOBODY WALKS ALONE</span><span class="wn-title">Take a walk with someone, right now.</span>
+if (srvWalk()) return `<div class="card walknow"><span class="mono accent">${esc(tagLabel())}</span><span class="wn-title">Take a walk with someone, right now.</span>
 <span class="sub">${outNow ? `<b>${outNow}</b> ${outNow === 1 ? "person is" : "people are"} out walking right now. ` : ""}Start a walk and you're paired with your Trailmate if they're out, or someone else who is. If nobody is, you walk with a walk someone shared, until someone starts.</span>
 <button class="btn primary" data-act="walknow">${icon("nod", 20)}Walk now</button></div>`;
-return `<div class="card walknow"><span class="mono accent">NOBODY WALKS ALONE</span><span class="wn-title">Take a walk with someone, right now.</span>
+return `<div class="card walknow"><span class="mono accent">${esc(tagLabel())}</span><span class="wn-title">Take a walk with someone, right now.</span>
 <span class="sub"><b>${walkingNow()}</b> people are out walking. Tap and you'll be paired in seconds, live with someone who's out, or with a walk someone shared for company when nobody is.</span>
 <button class="btn primary" data-act="walknow">${icon("nod", 20)}Walk now</button></div>`;
 }
@@ -1177,7 +1187,7 @@ function undoCard() {
 const L = live() && S.srv && S.srv.last_pair;
 if (!L || !L.by_me || !L.ended_at) return "";
 const until = Date.parse(L.ended_at) + UNDO_MS;
-if (Date.now() > until) return `<p class="sub small">Finished by mistake? Support can still reconnect you with ${esc(L.partner_name)}, as long as neither of you has started with someone new.</p>`;
+if (Date.now() > until) return `<p class="sub small">Finished by mistake? Support can still reconnect you with ${esc(L.partner_name)}, as long as neither of you has started with someone new.${SUPPORT_EMAIL ? ` Write to ${esc(SUPPORT_EMAIL)}.` : ""}</p>`;
 return `<div class="card"><span class="mono accent">FINISHED BY MISTAKE?</span><p>You can take it back until ${new Date(until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, as long as ${esc(L.partner_name)} hasn't started with someone new.</p>
 <button class="btn" data-act="undofinish" ${ui.undoing ? "disabled" : ""}>Undo, keep walking with ${esc(L.partner_name)}</button></div>`;
 }
@@ -1282,6 +1292,7 @@ ${needsMotionPermission() ? `<button class="btn sm" data-act="motion">${motionOn
 ${live() ? `<div class="card"><span class="mono sub">YOUR ACCOUNT</span>${accountBody()}
 <button class="btn sm danger" data-act="deleteacct">Delete my account</button><p class="sub small">Deleting erases your walk, your miles and your nods from Elsewhere's server and from this phone. Your Trailmate keeps walking, and the miles you walked together stay in their cabinet.</p></div>` : ""}
 ${live() && S.srv && S.srv.walker && !S.srv.pair ? `<div class="card"><span class="mono sub">YOUR TRAIL NAME</span><p>You walk as ${esc(S.srv.walker.name || youName())}. Between legs you can take the name quiz again or draw a new name. Your next Trailmate will know you by it.</p><button class="btn sm" data-act="renamequiz">Find a new name</button></div>` : ""}
+${whereCard()}
 ${privacyCard()}
 ${live() || (S.admin && !isAdmin()) ? "" : `<div class="card"><span class="mono sub">PROTOTYPE TOOLS</span><p class="sub small">For trying the app without waiting for real days to pass.</p>
 <div class="tools"><button class="btn sm" data-act="add" data-mi="0.5">Add 0.5 ${unit()} now</button><button class="btn sm" data-act="addsteps" data-n="1000">Add 1,000 steps</button><button class="btn sm" data-act="simday">Simulate a day</button><button class="btn sm" data-act="simweek">Jump a week</button>
@@ -1289,8 +1300,22 @@ ${S.walk && S.walk.them ? `<button class="btn sm" data-act="stepoff">Trailmate f
 ${S.admin ? "" : `<details class="admin-unlock"><summary class="sub small">Admin</summary><div class="inline"><input id="admincode" type="password" placeholder="Admin code" autocomplete="off" autocapitalize="off"><button class="btn sm" data-act="admin">Unlock</button></div></details>`}
 <p class="sub small center">${live() ? "Elsewhere's server keeps your walk: your trail names, your daily miles, your nods, your postcards, whether you're resting, and that you agreed to the Terms as an adult. Your birth date and height never leave this phone." : "Elsewhere is a Liminal Oddities prototype. Your data stays on this phone."}</p></main>`;
 }
+// Where you're walking: a city typed in by hand, never read from the phone. A mile there earns that city's postcard.
+function whereCard() {
+const h = S.here, l = h && h.id ? LOCAL.find((x) => x.id === h.id) : null;
+const toGo = l ? Math.max(0, LOCAL_MILES - localMiles(l.id)) : 0;
+const status = !h ? `<p class="sub small">Nothing set. Your miles count the same everywhere.</p>`
+: !l ? `<p class="sub small">Walking in ${esc(h.name)}. Elsewhere has no postcard for it yet, and your miles still count everywhere.</p>`
+: S.seen[l.id] ? `<p class="sub small">Walking in ${esc(l.city)}. Its postcard is already in your Postcards.</p>`
+: `<p class="sub small">Walking in ${esc(l.city)}. ${fmt(toGo * (S.units === "km" ? KM : 1), 1)} ${unit()} to go until its postcard arrives.</p>`;
+return `<div class="card"><span class="mono sub">WHERE YOU'RE WALKING</span>
+<p>Traveling? Type the city you're walking in, and a mile there sends you its postcard. Elsewhere never asks your phone where you are, and the city you type stays on this phone.</p>
+<div class="inline"><input id="herecity" list="herecities" placeholder="Type a city" autocomplete="off" autocapitalize="words" value="${esc((h && h.name) || "")}"><datalist id="herecities">${LOCAL.map((x) => `<option value="${esc(x.city)}">`).join("")}</datalist><button class="btn sm" data-act="sethere">Set</button>${h ? `<button class="link small" data-act="clearhere">Clear</button>` : ""}</div>
+${status}${l ? "" : `<p class="sub small">Postcards so far: ${LOCAL.map((x) => esc(x.city)).join(", ")}.</p>`}</div>`;
+}
 function privacyCard() {
 return `<div class="card"><span class="mono sub">PRIVACY AND YOUR DATA</span><p>Elsewhere never asks for your location, shows no ads and sets no tracking cookies. Your Trailmate only ever sees your trail name, your miles, whether you're resting, your nods and the line you leave them.</p>
+${SUPPORT_EMAIL ? `<p class="sub small">Questions, a lost walk or something wrong? Write to <a href="mailto:${esc(SUPPORT_EMAIL)}">${esc(SUPPORT_EMAIL)}</a>.</p>` : ""}
 <p class="sub small">${legalLink("privacy.html", "Privacy Policy")} · ${legalLink("terms.html", "Terms")} · ${legalLink("cookies.html", "Cookies and storage")}</p>
 ${live() ? `<button class="btn sm" data-act="mydata" ${ui.exporting ? "disabled" : ""}>${ui.exporting ? "Gathering your data…" : "Download my data"}</button><p class="sub small">A file with everything Elsewhere keeps about you, from its server and from this phone.</p>` : ""}</div>`;
 }
@@ -1431,7 +1456,11 @@ toastEl.addEventListener("click", (e) => { const b = e.target.closest("[data-act
 /* ------------------------------------------------------------------ */
 /* Actions                                                              */
 /* ------------------------------------------------------------------ */
-function logMiles(mi, at = now()) { S.log.push({ mi, at, day: dayKey(at) }); }
+function logMiles(mi, at = now()) { S.log.push({ mi, at, day: dayKey(at) }); countHere(mi); }
+// Miles walked while a city is typed in under "Where you're walking" count toward that city's postcard.
+// Only the running total per city is kept, on this phone; the city itself never leaves it.
+function countHere(mi) { if (!(mi > 0) || !S.here || !S.here.id) return; S.hereMiles = S.hereMiles || {}; S.hereMiles[S.here.id] = (S.hereMiles[S.here.id] || 0) + mi; }
+function localMiles(id) { return (S.hereMiles && S.hereMiles[id]) || 0; }
 function simulateDay() {
 const t = now(); const today = dayKey(t);
 if (!S.resting && !(S.health[today] > 0)) logMiles(1.5 + Math.random() * 3, startOfDay(t) + 18 * 3600000);
@@ -1558,6 +1587,15 @@ S.walk.status = "holding"; S.walk.holdUntil = now() + 7 * DAY; save(); go("cabin
 case "alone": if (live()) afterLeg("alone"); S.walk.status = "alone"; save(); go("together"); break;
 case "keeperon": S.keeper = true; ui.sheet = null; save(); toast("Keeper is on as a preview."); route.keepScroll = true; render(); route.keepScroll = false; break;
 case "units": S.units = id; save(); render(); break;
+case "sethere": {
+const typed = ((document.getElementById("herecity") || {}).value || "").trim().slice(0, 60);
+if (!typed) { toast("Type the city you're walking in first."); break; }
+const l = findLocal(typed);
+S.here = { name: l ? l.city : typed, id: l ? l.id : null, since: now() }; save();
+toast(l ? (S.seen[l.id] ? `Walking in ${l.city}. You already have its postcard.` : `Walking in ${l.city}. Walk a mile there for its postcard.`) : `Walking in ${typed}. No postcard for it yet.`);
+softRender(); break;
+}
+case "clearhere": S.here = null; save(); toast("Cleared. Your miles count the same everywhere."); softRender(); break;
 case "add": logMiles(parseFloat(b.dataset.mi) / (S.units === "km" ? KM : 1)); save(); toast(`Added ${b.dataset.mi} ${unit()}.`); render(); break;
 case "addsteps": { const n = Number(b.dataset.n); logMiles(milesFor(n)); save(); toast(`Added ${fmtSteps(n)} steps, ${fmt(milesFor(n), 2)} ${unit()} at your stride.`); render(); break; }
 case "simday": simulateDay(); tick(); save(); toast("A day passed."); render(); break;
@@ -1601,7 +1639,7 @@ if (ui.exporting) break;
 ui.exporting = true; route.keepScroll = true; render(); route.keepScroll = false;
 try {
 const api = await API(); const server = await api.myData();
-const phone = { birth_date: S.birth || null, height_inches: S.height || null, units: S.units, city: S.myCity || null, friends: S.friends || [], letters: S.letters || [], postcards: S.seen || {} };
+const phone = { birth_date: S.birth || null, height_inches: S.height || null, units: S.units, city: S.myCity || null, walking_in: S.here ? S.here.name : null, local_postcard_miles: S.hereMiles || {}, friends: S.friends || [], letters: S.letters || [], postcards: S.seen || {} };
 const out = { exported_at: new Date().toISOString(), from_elsewhere_server: server, only_on_this_phone: phone };
 const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
 const name = `elsewhere-my-data-${dayKey(Date.now())}.json`;
@@ -1757,8 +1795,9 @@ clearTimeout(shake.t); shake.t = setTimeout(() => document.body.classList.remove
 /* Apple Health bridge, ticking clock, startup                          */
 /* ------------------------------------------------------------------ */
 function applyHealth(mi) {
-const k = dayKey(now());
-S.health[k] = Math.max(S.health[k] || 0, mi);
+const k = dayKey(now()), before = S.health[k] || 0;
+S.health[k] = Math.max(before, mi);
+countHere(S.health[k] - before);
 save();
 if (live()) refresh();
 return mi;

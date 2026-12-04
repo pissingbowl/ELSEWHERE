@@ -3,8 +3,9 @@
 import { build } from "esbuild";
 import fs from "node:fs";
 import { applyAppPatches } from "./app-patches.mjs";
+import { ENTITY, SUPPORT_EMAIL, SITE_URL } from "./config.js";
 
-const FILES = ["index.html", "app.js", "api.js", "data.js", "styles.css", "sw.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "brand.css", "celebrate.js", "postcard-share.js", "looks.js", "privacy.html", "terms.html", "cookies.html", "legal.css"];
+const FILES = ["index.html", "app.js", "api.js", "data.js", "styles.css", "sw.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "brand.css", "celebrate.js", "postcard-share.js", "looks.js", "privacy.html", "terms.html", "cookies.html", "legal.css", "local.js", "config.js"];
 fs.mkdirSync("dist/vendor", { recursive: true });
 for (const f of FILES) fs.copyFileSync(f, `dist/${f}`);
 
@@ -29,4 +30,17 @@ await build({
   bundle: true, format: "esm", minify: true, target: "es2020", platform: "browser",
   outfile: "dist/vendor/supabase.js", legalComments: "none"
 });
+// The legal pages take the company name and the support address from config.js once they're filled in.
+const escHTML = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+for (const page of ["privacy.html", "terms.html", "cookies.html"]) {
+  const file = `dist/${page}`;
+  let html = fs.readFileSync(file, "utf8");
+  if (ENTITY) html = html.split('<span class="todo">legal entity name</span>').join(escHTML(ENTITY));
+  if (SUPPORT_EMAIL) {
+    const link = `<a href="mailto:${escHTML(SUPPORT_EMAIL)}">${escHTML(SUPPORT_EMAIL)}</a>`;
+    html = html.split('<span class="todo">contact email to be added</span>').join(link).split('<span class="todo">Contact email to be added</span>').join(link);
+  }
+  html = html.split("{{SITE_URL}}").join(SITE_URL);
+  fs.writeFileSync(file, html);
+}
 console.log("built dist/");
