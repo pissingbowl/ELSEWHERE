@@ -596,7 +596,7 @@ const bar = (pct) => `<span class="lp-bar"><i class="both" style="width:${pct}%"
 const tiles = ["eiffel", "everest", "olympus", "marathon"].map((id) => { const v = VESSELS.find((x) => x.id === id), p = Math.min(1, pair / v.mi);
 return `<div class="lp-tile">${lpVessel(id, p, p < 1 ? "filling" : "")}<span class="lp-tname">${esc(v.name)}</span><span class="lp-mono">${p < 1 ? Math.floor(p * 100) + "%" : "FULL"}</span></div>`; }).join("");
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
-<p class="lp-row lp-mono"><span>ELSEWHERE</span><b class="lp-day">DAY 12</b></p>
+<p class="lp-mono lp-head"><span>ELSEWHERE</span><span>DAY 12</span></p>
 <div><p class="lp-total">${lpN(pair)} mi</p><p class="lp-sub">walked together</p></div>
 <div class="lp-card"><p class="lp-mono lp-accent">NEXT ON THE ROAD</p><p class="lp-big">${lpN(next.mi - pair)} mi until ${esc(next.phrase)}</p>${bar(Math.floor((pair / next.mi) * 100))}</div>
 <div class="lp-card"><p class="lp-mono lp-accent">TODAY'S CHECKPOINT</p><p class="lp-big">${lpN(daily.mi - today)} mi until ${esc(daily.phrase)}</p>${bar(Math.round((today / daily.mi) * 100))}<p class="lp-mono">${esc(daily.name.toUpperCase())} · ${lpN(daily.mi)} MI TODAY, TOGETHER</p></div>

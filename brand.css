@@ -327,7 +327,7 @@ body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
 /* Landing phone, Dec 4 evening: the cabinet as the app draws it. The marathon tile fills, then its postcard arrives. */
 @media (min-width: 900px) {
   .lp-screen { gap: 10px; padding-top: 34px; }
-  .lp-day { font-family: var(--sans); font-weight: 400; }
+  .lp-head { display: flex; justify-content: space-between; }
   .lp-accent { color: var(--sunrise); }
   .lp-card { padding: 12px 14px; }
   .lp-big { font-size: 16px; }
