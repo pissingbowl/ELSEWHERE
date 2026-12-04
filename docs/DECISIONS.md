@@ -2,6 +2,31 @@
 
 What's been decided, who decided it, and what's still open. Charlie's answers to the CAMINO list (turn 179, Dec 4) are marked **Charlie**. Picks marked **(pick, reversible)** were made overnight on Dec 4, 2026 so work could keep moving; Charlie can reverse any of them. This file feeds the rules doc ("Elsewhere rules") the next time it's updated.
 
+## Latest: Walk now is parked (Charlie, Dec 4, morning)
+
+Charlie's words: "the whole point to begin with was to have another person count steps with you", and Walk now "made it come too close... we don't want that instant live step count thing, at least not right now." Also: "the message isn't just that your steps count towards a long walk, it's that another person is doing it with you." Nods are fine.
+
+His read on who it would serve: many people already have a friend to call or text when they head out, so being matched live with someone can come across as lonely. The only reasons to bring another person along in the moment would be points, or enjoying being with someone at that exact moment.
+
+What follows from that:
+- **Elsewhere runs on a slow clock.** Each Trailmate walks whenever they like, and the steps meet in the cabinet. Nobody watches anyone's steps move live. A live step count would also tell a Trailmate exactly when someone left home and when they stopped; daily totals don't.
+- **Walk now is off everywhere, previews included** (`WALK_NOW = false` in app.js). The screens, server functions and tables stay so it can come back. Migration `20261204180000_park_walk_now.sql` stops signed-in walkers calling the Walk now functions directly; it isn't applied yet and goes live when this branch ships. The 30-day retention cleanup stays on and only erases old preview test walks.
+- **The privacy policy and the App Store draft no longer describe Walk now**, since nobody can use it.
+- **Pair nods stay.** They were never part of Walk now.
+- **The iPhone app drops the Walk now Live Activity** (branch `ios`). Apple Health, Keeper and push for nods stay.
+
+## Next idea to try: the same-time postcard (approved Dec 4)
+
+The good part of Walk now, kept as a discovery. When two Trailmates happen to walk during the same part of the day, both get a rare postcard afterwards, something like "Same sky. You and Reed were both out this morning." Nothing is live and nobody arranges it: the app notices the overlap after the fact. Suggested rules (Claude's, Charlie can change them):
+- Parts of the day only (morning, afternoon, evening, night), never a clock time, so it says almost nothing about anyone's routine.
+- Worked out from step data after both walks are done, never from a live connection.
+- At most once a week per pair, so it stays a surprise.
+- Needs steps with times of day, which Apple Health provides; the web version only has daily totals, so this ships with or after the iPhone app.
+
+## Thinking session (open)
+
+How close the other person should feel, now that Walk now is parked. Charlie's position so far: the companionship is the product, another person doing it with you, on a slow clock. Still open: what a walker should feel when they see their Trailmate's steps, and what else besides nods you can do toward them.
+
 ## Decided
 
 | Area | Decision | Source |
@@ -18,13 +43,13 @@ What's been decided, who decided it, and what's still open. Charlie's answers to
 | Sign-in providers | **All four at launch: Apple, Google, Facebook and email.** Built on branch `signin`: each button shows itself once its provider is switched on in Supabase. Email uses a six-digit code. People who started "on this phone only" can add a sign-in from Settings. | Charlie (turn 179) |
 | Trail names | **A short quiz gives a meaningful name, or they take a random one.** "Names aren't really important." Built on branch `name-quiz`: three questions, 30 names in six families, each with a one-line meaning. A chosen name stays through pairing and new walks; a drawn name still matches the Trailmate's family. Names are only ever picked from the list, never typed. | Charlie (turn 179) |
 | Landing layout | **Keep the phone screen for now.** Built on branch `landing`: the welcome is the signed-out page, with "Nobody walks alone.", a contour ground, and an example phone beside it on wide screens. The phone shows an ordinary pair week, not Walk now, until Walk now ships. | Charlie (turn 179) |
-| Walk now | The lead feature. Order of who you walk with: your Trailmate if they're out, then a stranger who's out, then a recorded walk, always labeled as a recording. Nods are capped at 5 a day per walk. | CAMINO plan |
+| Walk now | **Parked.** Was planned as the lead feature (Trailmate if they're out, then a stranger who's out, then a labeled recording). Off everywhere since Dec 4; see Latest above. | Charlie, Dec 4 |
 | Display styles | **Next six are Claude's pick, with snow globes for December.** Ornaments, lava lamps, kites, paper boats, gardens and hourglasses are in PR #2; snow globes are already in the app. | Charlie (turn 179) |
 | Vercel | Connected: project `elsewhere`, live at elsewhere-seven-zeta.vercel.app, a preview for every branch. The old beta project stays untouched. | Charlie, Dec 4 |
 | Serviceable software | **Anything a walker can do by accident, support can fix.** First case: "Finish your leg" can be undone by the walker for ten minutes, and after that an admin can reconnect the pair from Settings > Admin. Every undo and reconnect is written to a private support log. A leg that ended in a report can't be reconnected. | Charlie, Dec 4 |
-| Walk now (server) | Built and live in the database: `walk_now_start`, heartbeats, matching (Trailmate first, then someone else who's out), five nods a day. The app screens talk to it in previews only; production keeps Walk now off. | Built Dec 4 |
+| Walk now (server) | Built and live in the database: `walk_now_start`, heartbeats, matching (Trailmate first, then someone else who's out), five nods a day. Parked with the feature: nothing in the app calls it, and the park migration revokes direct calls when it ships. | Built Dec 4, parked Dec 4 |
 | Local postcards (typed city) | **Built on branch `launch-web`.** Settings > "Where you're walking": type a city (aliases like NYC, SF, CDMX work). Every mile logged while it's set counts toward that city; at 1 mile (`LOCAL_MILES` in local.js) its postcard arrives, labeled LOCAL POSTCARD. 16 cities to start, each with a drawing and a true fact. The typed city and miles per city stay on the phone; only the earned postcard goes to the account, like any other. The privacy policy says so. Rough location checked on the phone waits for new landing copy. | Charlie (turn 179), typed city first (pick, reversible) |
-| Walk now retention | **Finished Walk now sessions are erased after 30 days**, unless the walker has shared the walk; a shared walk stays while it's shared. One setting: `private.app_config`, key `walk_now_keep_days`. Migration `20261204090000_walk_now_retention.sql` applied Dec 4 with the merge; runs nightly at 09:15 UTC via pg_cron (switched on Dec 4, migration 20261204170000). Trailmate legs, miles, postcards and Trailmate nods aren't touched. | CAMINO plan (30 days); left open-walk cleanup in too (pick, reversible) |
+| Walk now retention | **Moot while Walk now is parked**; the nightly cleanup stays on and only clears old preview test walks. As built: **finished Walk now sessions are erased after 30 days**, unless the walker has shared the walk; a shared walk stays while it's shared. One setting: `private.app_config`, key `walk_now_keep_days`. Migration `20261204090000_walk_now_retention.sql` applied Dec 4 with the merge; runs nightly at 09:15 UTC via pg_cron (switched on Dec 4, migration 20261204170000). Trailmate legs, miles, postcards and Trailmate nods aren't touched. | CAMINO plan (30 days); left open-walk cleanup in too (pick, reversible) |
 | Headline | **"Nobody walks alone." stays until Charlie picks.** It's one line in `config.js` (`TAGLINE`), with three alternatives commented beneath. It drives the landing page, the Walk now card label and the shared-postcard footer together. | Charlie to pick |
 | Domain, support email, entity | One line each in `config.js`. The build fills them into the legal pages; the join function takes the new domain from its `SITE_ORIGIN` secret. | Built on `launch-web` |
 | Landing phone copy | "Walking with Reed" became **"Reed's out walking too"**, and the two side-by-side weekly bars became one combined bar (you and Reed stacked, with the total). | CAMINO turn 184 |
@@ -40,5 +65,5 @@ What's been decided, who decided it, and what's still open. Charlie's answers to
 
 - **Legal pages**: entity name, contact email and a lawyer's review (see `LAUNCH-CHECKLIST.md`).
 - **Real sign-in** (open item 8): the app side is built; switching each provider on needs accounts only Charlie can open (`LAUNCH-CHECKLIST.md` has the steps).
-- **Walk now for everyone**: the app talks to the server in previews; switching it on in production is Charlie's call once it has been tried on two phones.
+- **Walk now**: parked. Coming back is Charlie's call after the thinking session; it would need the park migration reversed and `WALK_NOW` set to true.
 - **Keeper subscription**, native iPhone app, Live Activity, App Store paperwork, beta switch off, test data wipe: see the CAMINO list, items 14 to 22.

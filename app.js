@@ -868,9 +868,10 @@ return `<li><button data-act="postcard" data-id="${c.id}"><svg viewBox="0 0 100 
 }
 /* Walk now: pair instantly with your Trailmate if they're out, else a stranger who is walking,
 else a walk someone recorded and shared. A shared walk is always labeled as a recording. */
-// Walk now is switched on in previews only (and on a computer during development) until it's ready for
-// everyone. Production (elsewhere-seven-zeta.vercel.app, or a real domain later) keeps it off.
-const WALK_NOW = /-charlie-hilbrants-projects\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+// Walk now is parked (Charlie, Dec 4): a live walk with someone at the same moment brings the other person
+// closer than Elsewhere wants for now. It's off everywhere, previews included. The code and the server
+// functions stay so it can come back; see docs/DECISIONS.md. Pair nods are separate and stay on.
+const WALK_NOW = false;
 // With a real account the walk runs on the server: real people, real nods. Without one it's the simulation.
 const srvWalk = () => WALK_NOW && live();
 const NOD_LIMIT = 5;

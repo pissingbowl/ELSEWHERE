@@ -31,7 +31,7 @@ https://github.com/pissingbowl/ELSEWHERE/compare/main...tonight
 
 It holds sign-in (`signin`), the name quiz (`name-quiz`), the landing page (`landing`), the Walk now server plus finish-leg undo and support reconnect (`walk-now`), and this checklist and the decisions log (`decisions-log`). The separate branches stay in case you'd rather merge them one at a time; `walk-now` and the others touch the same lines of app.js, which `tonight` has already sorted out.
 
-It also has the Walk now screens talking to the server, switched on only in previews: elsewhere-seven-zeta.vercel.app keeps Walk now off after the merge. To try it, open two previews on two phones and start a walk on both. To switch it on for everyone, change the `WALK_NOW` line in app.js (ask Claude).
+Walk now has since been parked (Dec 4, branch `park-walk-now`): it's off everywhere, previews included. See DECISIONS.md.
 
 PR #2 (six new display styles) is separate and can go in before or after.
 
@@ -43,7 +43,7 @@ All database changes are already live and backward compatible, so merging only c
 
 ## Decisions waiting on copy
 - **Location postcards**: the typed-city version is built on branch `launch-web` (see DECISIONS). Rough location checked on the phone still needs new landing and privacy wording first, because the landing says "No GPS, ever."
-- **Walk now retention**: set to 30 days on `launch-web` (see below). The privacy policy on that branch already says so.
+- **Walk now retention**: built (30 days) and now moot while Walk now is parked. The privacy policy no longer mentions it.
 
 ## Branch `launch-web` (Dec 4)
 Preview first, merge on Charlie's word. What it needs from him, in the order it bites:
@@ -59,4 +59,5 @@ Preview first, merge on Charlie's word. What it needs from him, in the order it 
 6. **Lawyer**: the privacy policy now also covers local postcards (the city shows on a saved postcard) and the 30-day Walk now rule.
 
 ## Before merging this branch to main
+- If `park-walk-now` is in it: apply `supabase/migrations/20261204180000_park_walk_now.sql` to the Supabase project (ask Claude). It only revokes access to the parked Walk now functions; nothing in the app calls them.
 - Merging ships to elsewhere-seven-zeta.vercel.app. The database changes are already live and backward compatible, so the-long-walk-mocha.vercel.app keeps working either way.
