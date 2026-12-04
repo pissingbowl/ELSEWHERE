@@ -60,7 +60,7 @@ Character limits are Apple's; counts are given where they're tight. Check every 
 > Terms: https://<domain>/terms.html
 > Privacy: https://<domain>/privacy.html
 
-Before submitting: cut any line the shipped build doesn't support. As of Dec 4, check Walk now (not in this draft on purpose, because production keeps it off), "walk toward each other" and "walk home" (Keeper features listed in the app; confirm they work, or drop them), and Apple Health (only true once the iPhone app reads HealthKit, branch `ios`).
+Before submitting: cut any line the shipped build doesn't support. As of Dec 4, Walk now is parked (Charlie, Dec 4; see DECISIONS.md) and stays out of the listing. Check "walk toward each other" and "walk home" (Keeper features listed in the app; confirm they work, or drop them), and Apple Health (only true once the iPhone app reads HealthKit, branch `ios`).
 
 ## Keywords (100 max, commas, no spaces)
 
@@ -111,10 +111,10 @@ Answered from privacy.html as it stands on `launch-web`. "Collected" means it le
 |---|---|---|---|---|---|
 | Contact Info | Email Address | Yes, only if they sign in with Apple, Google, Facebook or email | Yes | No | App Functionality |
 | Contact Info | Name | No. A sign-in may send one; Elsewhere doesn't keep or show it. Confirm against the sign-in code before answering. | | | |
-| Health & Fitness | Fitness | Yes: daily miles, steps during a Walk now walk | Yes | No | App Functionality |
+| Health & Fitness | Fitness | Yes: daily miles | Yes | No | App Functionality |
 | Health & Fitness | Health | No. Only steps and distance are read from Apple Health, which Apple classes as fitness. | | | |
 | Identifiers | User ID | Yes: account ID | Yes | No | App Functionality |
-| User Content | Other User Content | Yes: reports and their notes, chosen parting lines, shared walks | Yes | No | App Functionality |
+| User Content | Other User Content | Yes: reports and their notes, chosen parting lines | Yes | No | App Functionality |
 | User Content | Customer Support | Yes, once a support email exists and they write | Yes | No | App Functionality |
 | Purchases | Purchase History | Only if the server records Keeper. Today Keeper is checked on the phone through StoreKit and nothing is sent; answer No until that changes. | | | |
 | Location | Precise / Coarse | No. A typed city stays on the phone; an earned local postcard shows a city name, which Apple doesn't count as location data. Confirm with the lawyer. | | | |
