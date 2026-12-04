@@ -553,7 +553,7 @@ function oneTagline(html) { return html.replace(`<p class="welcome-line">${TAGLI
 function landingPhone() {
 const bar = (pct, cls) => `<span class="lp-bar"><i class="${cls}" style="width:${pct}%"></i></span>`;
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
-<p class="lp-mono">DAY 12 · TOGETHER</p><p class="lp-title">Reed's out walking too</p>
+<p class="lp-mono">DAY 12 · TOGETHER</p>
 <div class="lp-card"><p class="lp-mono">TOGETHER THIS WEEK</p>
 <p class="lp-row lp-total">26 mi<b></b></p><span class="lp-bar stack"><i class="you" style="width:44%"></i><i class="them" style="width:36%"></i></span>
 <p class="lp-row lp-key"><span class="lp-dot you"></span>You<span class="lp-dot them"></span>Reed</p></div>
