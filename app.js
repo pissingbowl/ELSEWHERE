@@ -31,7 +31,8 @@ let ui = { sheet: null, draft: "", onboard: { birth: "", height: "", pick: null 
 const LIVE = true;
 const live = () => LIVE && !!S.live;
 let apiP = null;
-const API = () => (apiP = apiP || import("./api.js"));
+let apiSync = null;
+const API = () => (apiP = apiP || import("./api.js").then((m) => (apiSync = m)));
 /* ------------------------------------------------------------------ */
 /* Time, numbers, formatting                                           */
 /* ------------------------------------------------------------------ */
@@ -263,6 +264,13 @@ const P = S.srv && S.srv.pair;
 api.listenNods(P ? P.id : null, () => refresh()).catch(() => {});
 } catch (err) {
 const api = await API().catch(() => null);
+if (api && (err instanceof api.SignedOut || err instanceof api.NeedsAge)) {
+const keep = { units: S.units, style: S.style, dayNight: S.dayNight, admin: S.admin, view: S.view, keeper: S.keeper };
+S = { ...freshState(), ...keep }; save(); syncing = false;
+if (err instanceof api.NeedsAge) { ui.onboard.signedIn = true; go("age"); }
+else { go("signin"); toast("You've been signed out. Sign in again to pick up your walk."); }
+return;
+}
 if (api && err instanceof api.Gone) { api.forget(); S = freshState(); save(); go("welcome"); toast("This phone's walk is no longer on Elsewhere. You can start a new one."); syncing = false; return; }
 S.offline = true;
 }
@@ -311,12 +319,12 @@ return;
 }
 w.status = "waiting";
 }
-async function joinLive() {
+async function joinLive(agreed = true) {
 if (ui.joining) return;
 ui.joining = true; softRender();
 try {
 const api = await API();
-if (!api.hasAccount()) await api.join();
+await api.start(agreed);
 const keep = { units: S.units, style: S.style, dayNight: S.dayNight, admin: S.admin, view: S.view, keeper: S.keeper };
 const birth = ui.onboard.birth || S.birth, height = ui.onboard.height ? Number(ui.onboard.height) : S.height;
 S = { ...freshState(), ...keep, birth, height, onboarded: true, live: true };
@@ -328,6 +336,9 @@ go("cabinet");
 if (ui.pendingAdmin) { const code = ui.pendingAdmin; ui.pendingAdmin = null; tryAdmin(code); }
 return;
 } catch (err) {
+const api = await API().catch(() => null);
+if (api && err instanceof api.NeedsAge) { ui.joining = false; ui.onboard.signedIn = true; go("age"); return; }
+if (api && err instanceof api.SignedOut) { ui.joining = false; go("signin"); return; }
 toast(err && err.message === "busy" ? "A lot of people are joining right now. Try again in a few minutes." : "Elsewhere couldn't connect. Check your signal and try again.");
 }
 ui.joining = false; softRender();
@@ -524,7 +535,8 @@ return `<main class="page onboard"><div class="ob-art">${vesselSVGStatic()}</div
 <p class="sub">Your Trailmate knows you by a name the app gives you and by your miles, and that's all either of you ever learns.</p>
 ${"standalone" in navigator && !standalone() ? `<p class="sub small">Add Elsewhere to your Home Screen before you begin: in Safari, tap Share, then <b>Add to Home Screen</b>. The Home Screen version keeps its own walk, separate from Safari's.</p>` : ""}
 <p class="sub small">No ads, no tracking cookies and no location, ever. ${legalLink("privacy.html", "Privacy")} · ${legalLink("cookies.html", "Cookies")} · ${legalLink("terms.html", "Terms")}</p>
-<button class="btn primary" data-act="ob-age">Begin</button></main>`;
+<button class="btn primary" data-act="ob-age">Begin</button>
+${ui.providers && ui.providers.length ? `<button class="link small center signin-link" data-act="go" data-to="signin">Already walking? Sign in</button>` : ""}</main>`;
 }
 function viewUpgrade() {
 return `<main class="page onboard"><div class="ob-art">${vesselSVGStatic()}</div>
@@ -549,7 +561,62 @@ return `<main class="page onboard"><button class="back" data-act="go" data-to="w
 <label class="field"><span>Height (optional)</span>${heightSelect("height", ui.onboard.height)}</label>
 <p class="sub small">Your height sets your stride, so the app can count your real steps. It stays on this phone.</p>
 <p class="sub small">By starting, you confirm you're 18 or older and agree to the ${legalLink("terms.html", "Terms")} and the ${legalLink("privacy.html", "Privacy Policy")}.</p>
-<button class="btn primary" data-act="ob-start" ${ok && !ui.joining ? "" : "disabled"}>${ui.joining ? "Finding your Trailmate…" : LIVE ? "Start walking" : "Continue"}</button></main>`;
+${LIVE && !ui.onboard.signedIn && ui.providers && ui.providers.length ? signinChoices(ok) : `<button class="btn primary" data-act="ob-start" data-age-gate ${ok && !ui.joining ? "" : "disabled"}>${ui.joining ? "Finding your Trailmate…" : LIVE ? "Start walking" : "Continue"}</button>`}</main>`;
+}
+/* ------------------------------------------------------------------ */
+/* Signing in                                                           */
+/* ------------------------------------------------------------------ */
+const PROVIDER_NAMES = { apple: "Apple", google: "Google", facebook: "Facebook", email: "email" };
+// A sign-in leaves the page, so the age check and agreement made just before it wait here for the walker's return.
+const PENDING = "elsewhere.pending";
+function keepPending() { try { localStorage.setItem(PENDING, JSON.stringify({ birth: ui.onboard.birth || "", height: ui.onboard.height || "", at: Date.now() })); } catch (err) { /* private mode */ } }
+function takePending() {
+try { const p = JSON.parse(localStorage.getItem(PENDING) || "null"); localStorage.removeItem(PENDING); return p && Date.now() - p.at < 3600000 ? p : null; } catch (err) { return null; }
+}
+function providerButtons(gate, act = "signin") {
+return (ui.providers || []).filter((p) => p !== "email").map((p) => `<button class="btn" data-act="${act}" data-id="${p}" ${gate ? "data-age-gate" : ""} ${gate === false ? "disabled" : ""}>Continue with ${PROVIDER_NAMES[p]}</button>`).join("");
+}
+function signinChoices(ok) {
+const email = (ui.providers || []).includes("email");
+return `<p class="mono sub2">KEEP YOUR WALK WITH A SIGN-IN</p>
+<p class="sub small">Sign in and your walk follows you to a new phone. Elsewhere only keeps the sign-in itself, never your contacts or your posts.</p>
+${providerButtons(ok)}
+${email ? `<button class="btn" data-act="signin" data-id="email" data-age-gate ${ok ? "" : "disabled"}>Email me a code</button>` : ""}
+<button class="btn primary" data-act="ob-start" data-age-gate ${ok && !ui.joining ? "" : "disabled"}>${ui.joining ? "Finding your Trailmate…" : "Start on this phone only"}</button>
+<p class="sub small">On this phone only, there's nothing to remember, but the walk can't move to another phone unless you add a sign-in later in Settings.</p>`;
+}
+function viewSignin() {
+const email = (ui.providers || []).includes("email"), e = ui.email || {};
+return `<main class="page onboard"><button class="back" data-act="go" data-to="${route.from && route.from.name === "age" ? "age" : "welcome"}">${icon("back", 18)}Back</button>
+<h1 class="display sm">${ui.pendingAgreed ? "How do you want to sign in?" : "Welcome back."}</h1>
+<p class="lead">${ui.pendingAgreed ? "Your walk is kept with this sign-in, so it follows you to any phone." : "Sign in the way you did before, and your walk picks up where it left off."}</p>
+${providerButtons(null)}
+${email ? (e.sent ? `<label class="field"><span>The code we emailed to ${esc(e.address)}</span><input id="emailcode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" value="${esc(e.code || "")}"></label>
+<button class="btn primary" data-act="emailverify" ${ui.joining ? "disabled" : ""}>Sign in</button><button class="link small center" data-act="emailagain">Use a different email</button>`
+: `<label class="field"><span>Email</span><input id="emailaddr" type="email" inputmode="email" autocomplete="email" value="${esc(e.address || "")}"></label>
+<button class="btn" data-act="emailsend">Email me a code</button>`) : ""}
+${(ui.providers || []).length ? "" : `<p class="sub">Signing in isn't open yet. Your walk is kept on this phone for now.</p>`}
+<p class="sub small">${legalLink("privacy.html", "Privacy")} · ${legalLink("terms.html", "Terms")}</p></main>`;
+}
+async function loadProviders() {
+try { const api = await API(); const list = await api.providers(); const was = (ui.providers || []).join(); ui.providers = list; if (list.join() !== was) softRender(); } catch (err) { ui.providers = []; }
+}
+// Back from Apple, Google or Facebook, or past the emailed code: start the walk, or pick an existing one back up.
+async function afterSignIn() {
+const pend = takePending(); ui.pendingAgreed = false;
+if (pend) { ui.onboard.birth = pend.birth; ui.onboard.height = pend.height; }
+ui.onboard.signedIn = true;
+const ok = pend && ageOf(pend.birth) >= 18;
+await joinLive(!!ok);
+}
+async function finishSignIn() {
+if (!/[?&#](code|error)=/.test(location.search + location.hash)) return;
+const api = await API();
+const r = await api.finishRedirect().catch((err) => ({ ok: false, error: err && err.message }));
+if (!r) return;
+if (!r.ok) { takePending(); toast("That sign-in didn't go through. Try again, or start on this phone."); render(); return; }
+if (live() && api.signedInWith() === "phone") { toast(`Added. You can sign in with ${PROVIDER_NAMES[r.provider] || r.provider} on any phone to pick up this walk.`); ui.linked = null; render(); return; }
+afterSignIn();
 }
 function ageOf(b) { const d = new Date(b + "T12:00:00"); if (isNaN(d)) return null; const t = new Date(); let a = t.getFullYear() - d.getFullYear(); const m = t.getMonth() - d.getMonth(); if (m < 0 || (m === 0 && t.getDate() < d.getDate())) a--; return a; }
 function viewStart() {
@@ -980,6 +1047,16 @@ const dist = distanceBetween(S.myCity, f.city);
 return `<div class="card"><span class="mono accent">A LETTER ON THE ROAD</span><p>Your letter to ${esc(f.name)} is ${fmt(dist * (1 - frac), 0)} ${unit()} from ${esc(f.city)}.</p>
 <span class="bar"><span style="width:${(frac * 100).toFixed(1)}%"></span></span><p class="sub small">Your walking carries it. About ${fmt(Math.max(0, l.required - done))} more ${unit()} of your walking delivers it.</p></div>`;
 }
+// Settings: how this walk signs in, and adding a sign-in to a walk kept on this phone.
+function accountBody() {
+const how = apiSync && apiSync.signedInWith ? apiSync.signedInWith() : "phone";
+if (how && how !== "phone") return `<p>You're signed in with ${PROVIDER_NAMES[how] || how}. Sign in the same way on any phone to pick up this walk.</p><button class="btn sm" data-act="signout">Sign out on this phone</button>`;
+if (ui.linked === undefined || ui.linked === null) { ui.linked = []; loadLinked(); }
+const have = ui.linked || [], can = (ui.providers || []).filter((p) => p !== "email" && !have.includes(p));
+return `<p>Your account lives on this phone, with no email or password to remember.${have.length ? ` You can also sign in with ${have.map((p) => PROVIDER_NAMES[p] || p).join(" or ")} on any phone to pick up this walk.` : " If you delete Elsewhere from your Home Screen or clear Safari's website data, this walk can't be recovered."}</p>
+${can.length ? `<p class="sub small">Add a sign-in to keep this walk if you lose or change phones.</p><div class="tools">${can.map((p) => `<button class="pill" data-act="linkprovider" data-id="${p}">Add ${PROVIDER_NAMES[p]}</button>`).join("")}</div>` : ""}`;
+}
+async function loadLinked() { try { const api = await API(); ui.linked = await api.linked(); softRender(); } catch (err) { ui.linked = []; } }
 function viewSettings() {
 const url = `${location.origin}${location.pathname}#health=`;
 return `<main class="page"><button class="back" data-act="go" data-to="cabinet">${icon("back", 18)}Cabinet</button>
@@ -1002,7 +1079,7 @@ ${S.admin ? adminCard() : `<div class="card"><span class="mono accent">KEEPER</s
 ${standalone() ? "" : `<div class="card"><span class="mono sub">PUT IT ON YOUR HOME SCREEN</span><p>In Safari, tap Share, then <b>Add to Home Screen</b>. It opens full screen like an app. The Home Screen version keeps its own walk, separate from Safari's.</p></div>`}
 <div class="card"><span class="mono sub">MOTION</span><p>Tilt moves the cabinet and a hard shake sloshes it. If Reduce Motion is on in iPhone settings, everything holds still.</p>
 ${needsMotionPermission() ? `<button class="btn sm" data-act="motion">${motionOn ? "Tilt is on" : "Turn on tilt"}</button>` : ""}</div>
-${live() ? `<div class="card"><span class="mono sub">YOUR ACCOUNT</span><p>Your account lives on this phone, with no email or password to remember. If you delete Elsewhere from your Home Screen or clear Safari's website data, this walk can't be recovered. Signing in with Apple arrives with the App Store version.</p>
+${live() ? `<div class="card"><span class="mono sub">YOUR ACCOUNT</span>${accountBody()}
 <button class="btn sm danger" data-act="deleteacct">Delete my account</button><p class="sub small">Deleting erases your walk, your miles and your nods from Elsewhere's server and from this phone. Your Trailmate keeps walking, and the miles you walked together stay in their cabinet.</p></div>` : ""}
 ${privacyCard()}
 ${live() || (S.admin && !isAdmin()) ? "" : `<div class="card"><span class="mono sub">PROTOTYPE TOOLS</span><p class="sub small">For trying the app without waiting for real days to pass.</p>
@@ -1105,7 +1182,7 @@ let html = "";
 if (LIVE && S.onboarded && !S.live) {
 html = viewUpgrade();
 } else if (!S.onboarded || !S.walk) {
-html = route.name === "age" ? viewAge() : route.name === "start" ? viewStart() : viewWelcome();
+html = route.name === "age" ? viewAge() : route.name === "start" ? viewStart() : route.name === "signin" ? viewSignin() : viewWelcome();
 } else if (live() && !(S.srv && S.srv.walker)) {
 html = viewConnecting();
 } else if (live() && S.walk.status === "finished" && route.name !== "settings") {
@@ -1162,10 +1239,12 @@ app.addEventListener("input", (e) => {
 if (e.target.id === "birth") {
 ui.onboard.birth = e.target.value;
 const age = e.target.value ? ageOf(e.target.value) : null;
-const btn = app.querySelector('[data-act="ob-start"]'); if (btn) btn.disabled = !(age !== null && age >= 18);
+app.querySelectorAll("[data-age-gate]").forEach((btn) => { btn.disabled = !(age !== null && age >= 18); });
 const warn = document.getElementById("agewarn"); if (warn) warn.hidden = !(age !== null && age < 18);
 }
 if (e.target.id === "lettertext") ui.draft = e.target.value;
+if (e.target.id === "emailaddr") ui.email = { ...(ui.email || {}), address: e.target.value.trim() };
+if (e.target.id === "emailcode") ui.email = { ...(ui.email || {}), code: e.target.value.replace(/\s/g, "") };
 if (e.target.id === "reportnote" && ui.sheet) ui.sheet.note = e.target.value;
 });
 app.addEventListener("change", (e) => {
@@ -1184,6 +1263,37 @@ case "back": route = route.from && route.from.name !== route.name ? route.from :
 case "ob-age": go("age"); break;
 case "ob-start": if (LIVE) { await askMotion(); joinLive(); } else go("start"); break;
 case "joinlive": await askMotion(); joinLive(); break;
+case "signin": {
+const agreed = route.name === "age";
+if (agreed) { keepPending(); ui.pendingAgreed = true; }
+if (id === "email") { go("signin"); break; }
+try { const api = await API(); await api.signInWith(id); } catch (err) { toast(`Elsewhere couldn't reach ${PROVIDER_NAMES[id] || "that sign-in"} just now. Try again.`); }
+break;
+}
+case "emailsend": {
+const addr = (ui.email && ui.email.address) || "";
+if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) { toast("That email doesn't look right."); break; }
+try { const api = await API(); await api.emailCode(addr); ui.email = { address: addr, sent: true }; softRender(); }
+catch (err) { toast("Elsewhere couldn't send a code just now. Wait a minute and try again."); }
+break;
+}
+case "emailagain": ui.email = { address: (ui.email && ui.email.address) || "" }; softRender(); break;
+case "emailverify": {
+const e2 = ui.email || {};
+try { const api = await API(); await api.verifyEmailCode(e2.address, e2.code); ui.email = null; afterSignIn(); }
+catch (err) { toast("That code didn't work. Check it, or ask for a new one."); }
+break;
+}
+case "linkprovider": try { const api = await API(); await api.linkProvider(id); } catch (err) { toast("Adding a sign-in isn't open yet. Your walk stays on this phone."); } break;
+case "signout": {
+let sure = false;
+try { sure = window.confirm("Sign out of Elsewhere on this phone? Your walk stays on Elsewhere, and signing in again picks it up."); } catch (err) { sure = false; }
+if (!sure) break;
+const api = await API(); await api.signOut();
+const keep = { units: S.units, style: S.style, dayNight: S.dayNight };
+S = { ...freshState(), ...keep }; save(); ui.onboard = { birth: "", height: "", pick: null }; go("welcome");
+break;
+}
 case "retry": S.offline = false; softRender(); refresh(); break;
 case "deleteacct": {
 let sure = false;
@@ -1484,6 +1594,8 @@ setInterval(walkLoop, 1000);
 setInterval(tick, 15000);
 setInterval(() => { if (!document.hidden) refresh(); }, 30000);
 render();
-if (live()) refresh();
+if (/[?&#](code|error)=/.test(location.search + location.hash)) finishSignIn();
+else if (live()) refresh();
+if (LIVE) loadProviders();
 else if (S.walk && S.walk.status === "waiting") setTimeout(tick, Math.max(0, S.walk.matchAt - Date.now()) + 50);
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));

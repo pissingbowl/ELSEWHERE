@@ -4,17 +4,29 @@ const KEY = "sb_publishable_io7OCBBUouQ2SbK19IfEDw_ZexVS7AA";
 const ACCT = "longwalk.acct";
 // The version of the Terms and Privacy Policy a walker agrees to when they start. Bump it when either changes.
 export const TERMS = "2026-12-04";
+// Sign-in with Apple, Google or Facebook, or a code sent by email. Each shows only once it is switched on in Supabase,
+// so the app reads that list from Supabase rather than from this file.
+// Email codes also need a mail service that can reach real inboxes (see docs/LAUNCH-CHECKLIST.md); until then they stay off.
+export const EMAIL_CODES = false;
+const SIGNIN = "elsewhere.signin";
 const sb = createClient(URL, KEY, {
-auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "longwalk.auth" }
+auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "longwalk.auth", flowType: "pkce" }
 });
 export const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch (err) { return "UTC"; } };
 const account = () => { try { return JSON.parse(localStorage.getItem(ACCT) || "null"); } catch (err) { return null; } };
-export const hasAccount = () => !!account();
+export const hasAccount = () => !!account() || !!localStorage.getItem(SIGNIN);
+// How this phone signs in: "phone" for an account kept on this phone, or the provider's name.
+export const signedInWith = () => (account() ? "phone" : localStorage.getItem(SIGNIN) || null);
 export class Gone extends Error {}
+// Signed in with a provider, but the session has ended: sign in again to pick the walk back up.
+export class SignedOut extends Error {}
+// Signed in, but this person has no walk yet: they confirm they're an adult and agree to the Terms first.
+export class NeedsAge extends Error {}
 async function session() {
 const { data } = await sb.auth.getSession();
 if (data.session) return data.session;
 const acct = account();
+if (!acct && localStorage.getItem(SIGNIN)) throw new SignedOut("signed out");
 if (!acct) throw new Gone("no account on this phone");
 const { data: d, error } = await sb.auth.signInWithPassword(acct);
 if (error) {
@@ -26,8 +38,71 @@ return d.session;
 async function rpc(name, args) {
 await session();
 const { data, error } = await sb.rpc(name, args);
-if (error) throw error;
+if (error) {
+if (/adults only/.test(error.message || "")) throw new NeedsAge("adults only");
+throw error;
+}
 return data;
+}
+// Which sign-in options to show. Supabase lists the providers that are switched on.
+let providerList = null;
+export async function providers() {
+if (providerList) return providerList;
+try {
+const res = await fetch(`${URL}/auth/v1/settings`, { headers: { apikey: KEY } });
+const ext = res.ok ? (await res.json()).external || {} : {};
+providerList = ["apple", "google", "facebook"].filter((p) => ext[p] === true);
+if (EMAIL_CODES && ext.email === true) providerList.push("email");
+} catch (err) { providerList = []; }
+return providerList;
+}
+// Where a provider sends the walker back to: this same page, without anything after it.
+const back = () => location.origin + location.pathname;
+// Leave for Apple, Google or Facebook. They come back to this page with a one-time code that finishRedirect() exchanges.
+export async function signInWith(provider) {
+const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: back() } });
+if (error) throw error;
+}
+// Add Apple, Google or Facebook to an account kept on this phone, so the walk can be found again on another phone.
+export async function linkProvider(provider) {
+await session();
+const { error } = await sb.auth.linkIdentity({ provider, options: { redirectTo: back() } });
+if (error) throw error;
+}
+export async function emailCode(email) {
+const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: back() } });
+if (error) throw error;
+}
+export async function verifyEmailCode(email, token) {
+const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+if (error) throw error;
+localStorage.setItem(SIGNIN, "email");
+}
+// After a provider sends the walker back: exchange the one-time code for a session and tidy the address bar.
+// Returns null when the page wasn't a return from sign-in, or { ok, provider, error }.
+export async function finishRedirect() {
+const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
+const code = q.get("code"), err = q.get("error_description") || h.get("error_description") || q.get("error") || h.get("error");
+if (!code && !err) return null;
+history.replaceState(null, "", back());
+if (err) return { ok: false, error: err };
+const { data, error } = await sb.auth.exchangeCodeForSession(code);
+if (error) return { ok: false, error: error.message };
+const ids = (data.user && data.user.identities) || [];
+const newest = ids.slice().sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0))[0];
+const provider = (newest && newest.provider) || (data.user && data.user.app_metadata && data.user.app_metadata.provider) || "email";
+if (!account()) localStorage.setItem(SIGNIN, provider);
+return { ok: true, provider };
+}
+// The sign-ins this account can use on another phone.
+export async function linked() {
+await session();
+const { data } = await sb.auth.getUserIdentities();
+return ((data && data.identities) || []).map((i) => i.provider).filter((p) => p !== "email" || !account());
+}
+export async function signOut() {
+await sb.auth.signOut({ scope: "local" }).catch(() => {});
+forget();
 }
 export async function join() {
 const res = await fetch(`${URL}/functions/v1/join`, {
@@ -40,8 +115,17 @@ localStorage.setItem(ACCT, JSON.stringify({ email, password }));
 await rpc("ensure_walker", { terms: TERMS });
 await rpc("request_pair");
 }
+// Start the walk for whoever is signed in: an account kept on this phone, or one signed in with a provider.
+// agreed: they confirmed they're 18 or older and agreed to the Terms on this visit.
+export async function start(agreed) {
+if (account()) return;
+const { data } = await sb.auth.getSession();
+if (!data.session) { if (!agreed) throw new SignedOut("not signed in"); await join(); return; }
+await rpc("ensure_walker", agreed ? { terms: TERMS, adult: true } : {});
+}
 export async function state() {
 let st = await rpc("my_state", { tz: zone() });
+if (!st.walker && !account()) throw new NeedsAge("no walk yet");
 if (!st.walker) { await rpc("ensure_walker", { terms: TERMS }); await rpc("request_pair"); st = await rpc("my_state", { tz: zone() }); }
 else if (!st.pair && !st.waiting && !st.last_pair) { await rpc("request_pair"); st = await rpc("my_state", { tz: zone() }); }
 return st;
@@ -72,6 +156,7 @@ forget();
 export function forget() {
 stopNods();
 localStorage.removeItem(ACCT);
+localStorage.removeItem(SIGNIN);
 localStorage.removeItem("longwalk.auth");
 }
 let channel = null, channelPair = null;
