@@ -529,14 +529,27 @@ const tabs = (active) => `<nav class="tabs">${[["cabinet", "Cabinet"], ["togethe
 const legalLink = (href, label) => `<a href="./${href}" target="_blank" rel="noopener">${label}</a>`;
 const keeperTag = () => (S.keeper ? "" : `<span class="tag">Keeper</span>`);
 function viewWelcome() {
-return `<main class="page onboard"><div class="ob-art">${vesselSVGStatic()}</div>
+return `<div class="landing"><main class="page onboard landing-main"><div class="ob-art">${vesselSVGStatic()}</div>
 <p class="mono accent">LIMINAL ODDITIES</p><h1 class="display">Elsewhere</h1>
+<p class="landing-hero">Nobody walks alone.</p>
 <p class="lead">Somewhere else, someone is walking too. For a year, your miles and theirs fill one cabinet of journeys, from the top of the Eiffel Tower to the bottom of the sea.</p>
-<p class="sub">Your Trailmate knows you by a name the app gives you and by your miles, and that's all either of you ever learns.</p>
+<p class="sub">Your Trailmate knows you by a trail name and by your miles, and that's all either of you ever learns.</p>
 ${"standalone" in navigator && !standalone() ? `<p class="sub small">Add Elsewhere to your Home Screen before you begin: in Safari, tap Share, then <b>Add to Home Screen</b>. The Home Screen version keeps its own walk, separate from Safari's.</p>` : ""}
 <p class="sub small">No ads, no tracking cookies and no location, ever. ${legalLink("privacy.html", "Privacy")} · ${legalLink("cookies.html", "Cookies")} · ${legalLink("terms.html", "Terms")}</p>
 <button class="btn primary" data-act="ob-age">Begin</button>
-${ui.providers && ui.providers.length ? `<button class="link small center signin-link" data-act="go" data-to="signin">Already walking? Sign in</button>` : ""}</main>`;
+${ui.providers && ui.providers.length ? `<button class="link small center signin-link" data-act="go" data-to="signin">Already walking? Sign in</button>` : ""}</main>${landingPhone()}</div>`;
+}
+// Wide screens show a phone beside the welcome: an example pair, so a visitor on a laptop sees what the walk looks like.
+// It is a picture only, hidden from screen readers and from phones, where the welcome itself is the app.
+function landingPhone() {
+const bar = (pct, cls) => `<span class="lp-bar"><i class="${cls}" style="width:${pct}%"></i></span>`;
+return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
+<p class="lp-mono">DAY 12 · TOGETHER</p><p class="lp-title">Walking with Reed</p>
+<div class="lp-card"><p class="lp-mono">THIS WEEK</p>
+<p class="lp-row"><span class="lp-dot you"></span>You<b>14.2 mi</b></p>${bar(71, "you")}
+<p class="lp-row"><span class="lp-dot them"></span>Reed<b>11.8 mi</b></p>${bar(59, "them")}</div>
+<div class="lp-card"><p class="lp-mono">IN THE CABINET</p><p class="lp-big">Up the Eiffel Tower</p><p class="lp-sub">0.4 mi to the top, together</p>${bar(82, "both")}</div>
+<p class="lp-toast">Reed nodded at you</p></div></aside>`;
 }
 function viewUpgrade() {
 return `<main class="page onboard"><div class="ob-art">${vesselSVGStatic()}</div>

@@ -229,3 +229,36 @@ body.shaking .topo-ring { animation: topoPulse 0.9s ease-out; }
 .reports { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .reports li { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 .sheet textarea#reportnote { min-height: 84px; }
+
+/* Landing: the welcome is the signed-out page. A faint contour map sits under the Daylight ground, and on wide
+   screens an example phone stands beside the welcome so a visitor on a laptop sees what the walk looks like. */
+body:has(.landing) {
+  background-color: var(--daylight);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520'%3E%3Cg fill='none' stroke='%2314162B' stroke-opacity='0.07' stroke-width='1.4'%3E%3Cpath d='M-20 90 C 80 40, 160 150, 270 100 S 450 30, 540 90'/%3E%3Cpath d='M-20 130 C 90 80, 170 190, 280 140 S 450 70, 540 130'/%3E%3Cpath d='M-20 175 C 100 125, 180 235, 290 185 S 460 115, 540 175'/%3E%3Cpath d='M-20 300 C 70 260, 150 350, 250 320 S 420 250, 540 300'/%3E%3Cpath d='M-20 345 C 80 305, 160 395, 260 365 S 430 295, 540 345'/%3E%3Cpath d='M-20 395 C 90 355, 170 445, 270 415 S 440 345, 540 395'/%3E%3Cpath d='M-20 460 C 100 420, 180 510, 280 480 S 450 410, 540 460'/%3E%3Cellipse cx='400' cy='230' rx='46' ry='22'/%3E%3Cellipse cx='400' cy='230' rx='80' ry='40'/%3E%3Cellipse cx='120' cy='250' rx='30' ry='14'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 520px 520px;
+}
+.landing-hero { font-family: var(--serif); font-weight: 800; font-size: 34px; line-height: 1.02; letter-spacing: -0.04em; text-align: center; margin: -10px 0 4px; }
+.landing .welcome-line { font-size: 20px; }
+.landing-phone { display: none; }
+@media (min-width: 900px) {
+  .landing { display: grid; grid-template-columns: minmax(0, 480px) 300px; justify-content: center; align-items: center; gap: 72px; min-height: 100dvh; padding: 0 32px; }
+  .landing .landing-main { margin: 0; }
+  .landing-hero { font-size: 46px; }
+  .landing-phone { display: block; width: 300px; padding: 12px; border-radius: 44px; background: var(--ink); box-shadow: 0 30px 60px rgba(20, 22, 43, 0.28); transform: rotate(2deg); }
+  .lp-screen { position: relative; height: 580px; border-radius: 34px; background: #FFFFFF; color: var(--ink); padding: 44px 18px 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; font-family: var(--sans); }
+  .lp-mono { font-size: 10px; letter-spacing: 0.08em; color: #5B6075; }
+  .lp-title { font-family: var(--serif); font-weight: 800; font-size: 24px; line-height: 1.05; letter-spacing: -0.03em; }
+  .lp-card { border: 2px solid var(--ink); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .lp-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .lp-row b { margin-left: auto; font-family: var(--serif); font-weight: 700; }
+  .lp-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .lp-dot.you, .lp-bar i.you { background: var(--sunrise); }
+  .lp-dot.them, .lp-bar i.them { background: var(--sky); }
+  .lp-bar { display: block; height: 7px; border-radius: 4px; background: #E3E6EC; overflow: hidden; }
+  .lp-bar i { display: block; height: 100%; border-radius: 4px; }
+  .lp-bar i.both { background: linear-gradient(90deg, var(--sunrise), var(--sky)); }
+  .lp-big { font-family: var(--serif); font-weight: 700; font-size: 18px; line-height: 1.1; }
+  .lp-sub { font-size: 13px; color: #5B6075; }
+  .lp-toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); white-space: nowrap; padding: 9px 16px; border-radius: 999px; background: var(--sky); color: #FFFFFF; font-weight: 600; font-size: 13px; box-shadow: 0 10px 24px rgba(61, 139, 255, 0.35); animation: lpNod 6s ease-in-out infinite; }
+}
+@keyframes lpNod { 0%, 12% { opacity: 0; transform: translate(-50%, -14px); } 20%, 70% { opacity: 1; transform: translate(-50%, 0); } 80%, 100% { opacity: 0; transform: translate(-50%, -8px); } }
