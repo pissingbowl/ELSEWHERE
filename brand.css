@@ -336,12 +336,18 @@ body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
   .lp-key .lp-dot + .lp-dot { margin-left: 8px; }
 }
 
-/* Landing phone, Dec 4: a small Eiffel Tower icon fills in the blank space under the cards */
+/* Landing phone, Dec 4: the cabinet card and the small icon under it step through four milestones, 5 seconds each */
 @media (min-width: 900px) {
-  .lp-icon { flex: 1; display: flex; align-items: center; justify-content: center; }
-  .lp-icon-fill { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.82); animation: lpFill 7s ease-in-out infinite; }
-  @keyframes lpFill { 0% { transform: scaleY(0); } 70%, 90% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+  .lp-slides, .lp-icon { display: grid; }
+  .lp-slide { grid-area: 1 / 1; opacity: 0; animation: lpCycle 20s linear infinite; animation-delay: calc(var(--k) * 5s); }
+  .lp-slides .lp-slide { display: flex; flex-direction: column; gap: 6px; }
+  .lp-slide[style*="--k:0"] { opacity: 1; }
+  .lp-icon { flex: 1; place-items: center; }
+  .lp-icon-fill { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.82); animation: lpFill 5s ease-in-out infinite; }
+  @keyframes lpCycle { 0% { opacity: 0; } 2%, 22% { opacity: 1; } 25%, 100% { opacity: 0; } }
+  @keyframes lpFill { 0% { transform: scaleY(0); } 80%, 100% { transform: scaleY(1); } }
 }
 @media (min-width: 900px) and (prefers-reduced-motion: reduce) {
-  .lp-icon-fill { animation: none; transform: scaleY(0.82); }
+  .lp-slide, .lp-icon-fill { animation: none; }
+  .lp-icon-fill { transform: scaleY(0.82); }
 }
