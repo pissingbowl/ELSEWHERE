@@ -114,6 +114,7 @@ Answered from privacy.html as it stands on `launch-web`. "Collected" means it le
 | Health & Fitness | Fitness | Yes: daily miles, steps during a Walk now walk | Yes | No | App Functionality |
 | Health & Fitness | Health | No. Only steps and distance are read from Apple Health, which Apple classes as fitness. | | | |
 | Identifiers | User ID | Yes: account ID | Yes | No | App Functionality |
+| Identifiers | Device ID | Yes, if they allow notifications: the push token (branch `ios`). Apple doesn't say plainly whether push tokens count; declaring it is the safe answer. | Yes | No | App Functionality |
 | User Content | Other User Content | Yes: reports and their notes, chosen parting lines, shared walks | Yes | No | App Functionality |
 | User Content | Customer Support | Yes, once a support email exists and they write | Yes | No | App Functionality |
 | Purchases | Purchase History | Only if the server records Keeper. Today Keeper is checked on the phone through StoreKit and nothing is sent; answer No until that changes. | | | |

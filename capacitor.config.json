@@ -1,0 +1,13 @@
+{
+  "appId": "com.liminaloddities.elsewhere",
+  "appName": "Elsewhere",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#ffffff",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "PushNotifications": { "presentationOptions": [] }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "identifier": "E1A5E3E4",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "49.99",
+      "familyShareable": false,
+      "internalID": "6741000003",
+      "localizations": [
+        {
+          "description": "Keeper, once, for as long as Elsewhere runs.",
+          "displayName": "Keeper for life",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.liminaloddities.elsewhere.keeper.lifetime",
+      "referenceName": "Keeper for life",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_applicationInternalID": "",
+    "_developerTeamID": "",
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21492310",
+      "localizations": [],
+      "name": "Keeper",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "19.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6741000002",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Keeper styles, full postcards and more.",
+              "displayName": "Keeper, yearly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.liminaloddities.elsewhere.keeper.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Keeper, yearly",
+          "subscriptionGroupID": "21492310",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "6741000001",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Keeper styles, full postcards and more.",
+              "displayName": "Keeper, monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "com.liminaloddities.elsewhere.keeper.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Keeper, monthly",
+          "subscriptionGroupID": "21492310",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

@@ -29,6 +29,7 @@ What's been decided, who decided it, and what's still open. Charlie's answers to
 | Domain, support email, entity | One line each in `config.js`. The build fills them into the legal pages; the join function takes the new domain from its `SITE_ORIGIN` secret. | Built on `launch-web` |
 | Landing phone copy | "Walking with Reed" became **"Reed's out walking too"**, and the two side-by-side weekly bars became one combined bar (you and Reed stacked, with the total). | CAMINO turn 184 |
 | "Walking today" stat | Hidden on the "Everyone, together" card until it's above zero, so a quiet morning never reads "0 walking today". | CAMINO plan |
+| iPhone app | **Capacitor 8 around the web app** (branch `ios`), bundle ID `com.liminaloddities.elsewhere` (pick, reversible until the first upload), iPhone only, portrait only. Apple Health, Keeper through StoreKit, a Walk now Live Activity and push for nods are written; provider sign-in is hidden inside the app until native sign-in is built (pick, reversible). `docs/IOS.md` has the Mac steps. | CAMINO plan |
 | Everything else on the CAMINO list | "The rest I agree on all", to be worked out with Duet. | Charlie (turn 179) |
 
 ## Left on paper on purpose

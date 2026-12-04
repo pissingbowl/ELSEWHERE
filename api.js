@@ -185,6 +185,8 @@ channel = null; channelPair = null;
 }
 // Walk now: a live walk with whoever else is out. The server pairs, counts and caps nods; the app sends
 // its step count every few seconds and draws what comes back.
+// The iPhone app's push token, so a nod can reach a closed app. Needs migration 20261204100000_push_tokens.sql.
+export const saveDeviceToken = (token) => rpc("save_device_token", { token: String(token).slice(0, 200), platform: "ios" });
 export const walkNowStart = () => rpc("walk_now_start", { tz: zone() });
 export const walkNowBeat = (steps) => rpc("walk_now_beat", { steps: Math.max(0, Math.round(steps || 0)), tz: zone() });
 export const walkNowRematch = () => rpc("walk_now_rematch", { tz: zone() });

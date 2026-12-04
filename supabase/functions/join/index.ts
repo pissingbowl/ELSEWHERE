@@ -8,6 +8,7 @@ const ORIGINS = new Set([
   "https://the-long-walk-mocha.vercel.app",
   "http://localhost:8765",
   "http://127.0.0.1:8765",
+  "capacitor://localhost", // the iPhone app (Capacitor serves the app from this origin)
 ]);
 // The real domain, once bought: set the SITE_ORIGIN secret (for example https://yourdomain.com, comma-separate
 // a second like https://www.yourdomain.com) and redeploy. No code change needed.

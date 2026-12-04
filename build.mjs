@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { applyAppPatches } from "./app-patches.mjs";
 import { ENTITY, SUPPORT_EMAIL, SITE_URL } from "./config.js";
 
-const FILES = ["index.html", "app.js", "api.js", "data.js", "styles.css", "sw.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "brand.css", "celebrate.js", "postcard-share.js", "looks.js", "privacy.html", "terms.html", "cookies.html", "legal.css", "local.js", "config.js"];
+const FILES = ["index.html", "app.js", "api.js", "data.js", "styles.css", "sw.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "brand.css", "celebrate.js", "postcard-share.js", "looks.js", "privacy.html", "terms.html", "cookies.html", "legal.css", "local.js", "config.js", "native.js"];
 fs.mkdirSync("dist/vendor", { recursive: true });
 for (const f of FILES) fs.copyFileSync(f, `dist/${f}`);
 
@@ -29,6 +29,12 @@ await build({
   stdin: { contents: 'export { createClient } from "@supabase/supabase-js";', resolveDir: ".", loader: "js" },
   bundle: true, format: "esm", minify: true, target: "es2020", platform: "browser",
   outfile: "dist/vendor/supabase.js", legalComments: "none"
+});
+// The iPhone app's Capacitor runtime and push plugin. Only native.js loads it, and only inside the app.
+await build({
+  stdin: { contents: 'export { Capacitor, registerPlugin } from "@capacitor/core"; export { PushNotifications } from "@capacitor/push-notifications";', resolveDir: ".", loader: "js" },
+  bundle: true, format: "esm", minify: true, target: "es2020", platform: "browser",
+  outfile: "dist/vendor/capacitor.js", legalComments: "none"
 });
 // The legal pages take the company name and the support address from config.js once they're filled in.
 const escHTML = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

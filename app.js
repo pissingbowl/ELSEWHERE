@@ -1,6 +1,7 @@
 import { VESSELS, WAYPOINTS, HIDDEN, FAMILIES, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
 import { LOCAL, LOCAL_MILES, findLocal } from "./local.js";
 import { TAGLINE, SUPPORT_EMAIL } from "./config.js";
+import * as native from "./native.js";
 /* ------------------------------------------------------------------ */
 /* Storage and state                                                   */
 /* ------------------------------------------------------------------ */
@@ -264,6 +265,7 @@ if (srvWalk()) await loadWalkStatus();
 S.offline = false;
 save();
 const P = S.srv && S.srv.pair;
+if (S.srv && S.srv.walker) native.pushRegister((t) => api.saveDeviceToken(t));
 api.listenNods(P ? P.id : null, () => refresh()).catch(() => {});
 } catch (err) {
 const api = await API().catch(() => null);
@@ -668,7 +670,7 @@ ${(ui.providers || []).length ? "" : `<p class="sub">Signing in isn't open yet. 
 <p class="sub small">${legalLink("privacy.html", "Privacy")} · ${legalLink("terms.html", "Terms")}</p></main>`;
 }
 async function loadProviders() {
-try { const api = await API(); const list = await api.providers(); const was = (ui.providers || []).join(); ui.providers = list; if (list.join() !== was) softRender(); } catch (err) { ui.providers = []; }
+try { const api = await API(); const list = native.isNative() ? [] : await api.providers(); /* the iPhone app hides provider sign-in until it has its own (docs/IOS.md) */ const was = (ui.providers || []).join(); ui.providers = list; if (list.join() !== was) softRender(); } catch (err) { ui.providers = []; }
 }
 // Back from Apple, Google or Facebook, or past the emailed code: start the walk, or pick an existing one back up.
 async function afterSignIn() {
@@ -994,16 +996,17 @@ const t = Date.now();
 if (srvWalk()) {
 S.liveWalk = { srv: true, kind: null, name: null, startedAt: t, pairedAt: t, mySteps: 0, theirSteps: 0, src: "pending", lastT: t, shown: true,
 matchId: null, theirNodsSeen: 0, rec: null, recAt: 0, recNodsDone: 0, recEnded: false, out: S.walkOut || 0, gone: null, nextBeat: t + 8000 };
-save(); requestWake(); go("walk"); walkNowOpen(); return;
+save(); requestWake(); go("walk"); native.walkActivityStart(youName(), null); walkNowOpen(); return;
 }
 S.liveWalk = { ...pickPartner(), startedAt: t, pairedAt: t + 1500, mySteps: 0, src: "pending", lastT: t, shown: false,
 nextNod: t + 1500 + (35 + Math.random() * 45) * 1000, nodBackAt: 0, theirWalkNods: 0, recNodsDone: 0, recEnded: false };
-save(); requestWake(); go("walk");
+save(); requestWake(); go("walk"); native.walkActivityStart(youName(), S.liveWalk.name);
 }
 function incomingNod(text, pair, walkId) {
 const L = S.liveWalk;
 logNod("them", L ? L.name : themName(), { pair, walk: walkId || null });
 showNodIn(text);
+if (L) native.walkActivityUpdate({ them: L.name, mySteps: L.mySteps, theirSteps: L.theirSteps, nodsIn: nodsInWalk("them"), nodsOut: nodsInWalk("you") }, true);
 if (["walk", "together"].includes(route.name)) { route.keepScroll = true; render(); route.keepScroll = false; }
 }
 function showNodIn(text) {
@@ -1014,6 +1017,7 @@ try { if (navigator.vibrate) navigator.vibrate([20, 70, 20]); } catch (err) { /*
 }
 let lastWalkSave = 0;
 function walkLoop() {
+if (S.liveWalk) { const L = S.liveWalk; native.walkActivityUpdate({ them: L.name, mySteps: L.mySteps, theirSteps: L.theirSteps, nodsIn: nodsInWalk("them"), nodsOut: nodsInWalk("you") }); }
 const L = S.liveWalk; if (!L || !WALK_NOW) return;
 if (L.srv) return srvWalkLoop(L);
 const t = Date.now(), dt = Math.min(5, Math.max(0, (t - L.lastT) / 1000)); L.lastT = t;
@@ -1057,6 +1061,7 @@ function endLiveWalk() {
 const L = S.liveWalk; if (!L) return;
 const steps = Math.round(L.mySteps), mins = Math.max(1, Math.round((Date.now() - (L.srv ? L.startedAt : L.pairedAt)) / 60000));
 if (steps > 0) logMiles(milesFor(steps));
+native.walkActivityEnd(L);
 if (L.srv) API().then((api) => api.walkNowEnd(steps)).catch(() => { /* the server closes a quiet walk on its own */ });
 S.walks.push({ at: now(), name: L.name || L.gone || null, kind: L.kind, steps, theirs: Math.round(L.theirSteps), mins, sent: nodsInWalk("you"), got: nodsInWalk("them"), left: false, walkId: L.srv ? L.walkId || null : undefined });
 if (S.walks.length > 100) S.walks = S.walks.slice(-100);
@@ -1267,16 +1272,34 @@ return `<p>Your account lives on this phone, with no email or password to rememb
 ${can.length ? `<p class="sub small">Add a sign-in to keep this walk if you lose or change phones.</p><div class="tools">${can.map((p) => `<button class="pill" data-act="linkprovider" data-id="${p}">Add ${PROVIDER_NAMES[p]}</button>`).join("")}</div>` : ""}`;
 }
 async function loadLinked() { try { const api = await API(); ui.linked = await api.linked(); softRender(); } catch (err) { ui.linked = []; } }
+// The iPhone app's Keeper: real purchases through the App Store, with Apple's prices and the terms Apple asks for.
+function keeperStore() {
+const pr = ui.prices || {};
+const row = (plan, label) => `<button class="btn${plan === "yearly" ? " primary" : ""}" data-act="buy" data-id="${plan}">${esc(label)}</button>`;
+return `${row("monthly", `${pr.monthly || "$2.99"} a month`)}${row("yearly", `${pr.yearly || "$19.99"} a year`)}${row("lifetime", `${pr.lifetime || "$49.99"} once, for life`)}
+<p class="sub small">Monthly and yearly renew automatically until you cancel, at least a day before the period ends, in your Apple ID settings. Apple charges your Apple ID when you confirm. <a href="./terms.html">Terms</a> · <a href="./privacy.html">Privacy</a></p>
+<button class="link small" data-act="restore">Restore Purchases</button>`;
+}
+function keeperSettings() {
+return `${S.keeper ? `<p>Keeper is on for this Apple ID.</p><button class="btn sm" data-act="managesub">Manage subscription</button>` : `<button class="btn sm primary" data-act="sheet" data-id="keeper">Become a Keeper</button>`}
+<button class="btn sm" data-act="restore">Restore Purchases</button>`;
+}
+function nativeHealthCard() {
+return `<div class="card"><span class="mono sub">REAL MILES FROM APPLE HEALTH</span>
+<p>Elsewhere reads today's steps and walking distance from Apple Health each time you open it. It reads nothing else, and never writes to Health.</p>
+<button class="btn sm" data-act="paste">Update from Apple Health now</button>
+<p class="sub small">To change what Elsewhere can read, open the Health app, then Sharing, then Apps, then Elsewhere.</p></div>`;
+}
 function viewSettings() {
 const url = `${location.origin}${location.pathname}#health=`;
 return `<main class="page"><button class="back" data-act="go" data-to="cabinet">${icon("back", 18)}Cabinet</button>
 <h1 class="display">Settings</h1>
 ${S.admin ? adminCard() : `<div class="card"><span class="mono accent">KEEPER</span><p>${PRICES.monthly}, ${PRICES.yearly}, or ${PRICES.lifetime}. Full postcards, unlimited friends, walk to each other and more.</p>
-<label class="switch"><input type="checkbox" id="keeper" ${S.keeper ? "checked" : ""}><span>Keeper on (a preview, nothing is charged yet)</span></label></div>`}
+${native.isNative() ? keeperSettings() : `<label class="switch"><input type="checkbox" id="keeper" ${S.keeper ? "checked" : ""}><span>Keeper on (a preview, nothing is charged yet)</span></label>`}</div>`}
 <div class="card"><span class="mono sub">HEIGHT AND STRIDE</span><p>${S.height ? `Your step is about ${Math.round(stepInches())} inches, so a mile takes you about ${fmtSteps(stepsFor(1))} steps.` : `Without a height, the app uses an average adult step of about ${Math.round(stepInches())} inches.`} Your Trailmate only ever sees miles.</p>
 <label class="field"><span>Height</span>${heightSelect("height", S.height || "")}</label></div>
 <div class="card"><span class="mono sub">UNITS</span><div class="seg2"><button class="pill${S.units === "mi" ? " solid" : ""}" data-act="units" data-id="mi">Miles</button><button class="pill${S.units === "km" ? " solid" : ""}" data-act="units" data-id="km">Kilometers</button></div></div>
-<div class="card"><span class="mono sub">REAL MILES FROM APPLE HEALTH</span>
+${native.isNative() ? nativeHealthCard() : `<div class="card"><span class="mono sub">REAL MILES FROM APPLE HEALTH</span>
 <p>Web apps can't read Apple Health on their own, so a Shortcut hands today's distance over. Build it once in the Shortcuts app:</p>
 <ol class="steps"><li>Add <b>Find Health Samples</b>, with the type set to <i>Walking + Running Distance</i> and the start date set to <i>today</i>.</li>
 <li>Add <b>Calculate Statistics</b> and pick <i>Sum</i>.</li>
@@ -1285,7 +1308,7 @@ ${S.admin ? adminCard() : `<div class="card"><span class="mono accent">KEEPER</s
 <p class="sub small">Rather send steps? Pick <i>Step Count</i> in step 1 instead. Anything over 150 is read as steps and turned into distance with your stride. Distance is the better choice, because Health already measures it against your height and your outdoor walks.</p>
 <button class="btn sm" data-act="paste">Update from Apple Health now</button>
 <p class="sub small">Using it in Safari instead of from the Home Screen? Swap step 3 for <b>Open URLs</b> with this address and the Sum on the end, and the miles arrive by themselves:</p><code class="url">${esc(url)}</code>
-<p class="sub small">Each run replaces today's Health total, so running it twice never double counts.</p></div>
+<p class="sub small">Each run replaces today's Health total, so running it twice never double counts.</p></div>`}
 ${standalone() ? "" : `<div class="card"><span class="mono sub">PUT IT ON YOUR HOME SCREEN</span><p>In Safari, tap Share, then <b>Add to Home Screen</b>. It opens full screen like an app. The Home Screen version keeps its own walk, separate from Safari's.</p></div>`}
 <div class="card"><span class="mono sub">MOTION</span><p>Tilt moves the cabinet and a hard shake sloshes it. If Reduce Motion is on in iPhone settings, everything holds still.</p>
 ${needsMotionPermission() ? `<button class="btn sm" data-act="motion">${motionOn ? "Tilt is on" : "Turn on tilt"}</button>` : ""}</div>
@@ -1385,7 +1408,7 @@ ${P ? `<p>Reporting ends your leg with ${esc(tn)} right away, and Elsewhere neve
 if (ui.sheet.id === "keeper") {
 return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-label="Keeper"><span class="mono accent">KEEPER</span><h2 class="display sm">Everything, for the whole year.</h2>
 <p>Every Keeper style for your cabinet, full postcards, a permanent postcard collection, seasonal journeys, unlimited friends, walk to each other, walk home, pioneer walks, night sounds and a relay slot.</p>
-<p class="sub">${PRICES.monthly} · ${PRICES.yearly} · ${PRICES.lifetime}</p><button class="btn primary" data-act="keeperon">Turn on Keeper (preview)</button><button class="btn" data-act="close">Not now</button></div>`;
+${native.isNative() ? keeperStore() : `<p class="sub">${PRICES.monthly} · ${PRICES.yearly} · ${PRICES.lifetime}</p><button class="btn primary" data-act="keeperon">Turn on Keeper (preview)</button>`}<button class="btn" data-act="close">Not now</button></div>`;
 }
 if (ui.sheet.id === "letter") {
 const f = S.friends.find((x) => x.id === ui.sheet.f);
@@ -1585,6 +1608,19 @@ case "hold":
 if (live()) { afterLeg("hold", { until: now() + 7 * DAY }); S.walk.status = "holding"; S.walk.holdUntil = S.walk.after.until; save(); go("cabinet"); break; }
 S.walk.status = "holding"; S.walk.holdUntil = now() + 7 * DAY; save(); go("cabinet"); break;
 case "alone": if (live()) afterLeg("alone"); S.walk.status = "alone"; save(); go("together"); break;
+case "buy": {
+const r = await native.keeperBuy(id);
+if (r === "bought") { S.keeper = true; ui.sheet = null; save(); toast("Keeper is on. Thank you for keeping Elsewhere walking."); render(); }
+else if (r === "pending") toast("The App Store is waiting on a step, like Ask to Buy. Keeper turns on once it's done.");
+else if (r === "failed") toast("The App Store couldn't finish that. Try again in a moment.");
+break;
+}
+case "restore": {
+const a = await native.keeperRestore();
+if (a == null) { toast("Couldn't reach the App Store. Try again in a moment."); break; }
+S.keeper = a; save(); toast(a ? "Keeper restored." : "No Keeper purchase on this Apple ID."); render(); break;
+}
+case "managesub": native.keeperManage(); break;
 case "keeperon": S.keeper = true; ui.sheet = null; save(); toast("Keeper is on as a preview."); route.keepScroll = true; render(); route.keepScroll = false; break;
 case "units": S.units = id; save(); render(); break;
 case "sethere": {
@@ -1682,6 +1718,7 @@ case "walkprev": S.walkPreview = id || null; save(); route.keepScroll = true; re
 case "nod": {
 const L = S.liveWalk; if (!L || !L.name || !nodsLeft()) break;
 logNod("you", L.name, { walk: L.startedAt, pair: L.kind === "elsewhere" });
+native.walkActivityUpdate({ them: L.name, mySteps: L.mySteps, theirSteps: L.theirSteps, nodsIn: nodsInWalk("them"), nodsOut: nodsInWalk("you") }, true);
 if (L.srv) { S.sentToday = (S.sentToday || 0) + 1; save(); route.keepScroll = true; render(); route.keepScroll = false; const nb2 = app.querySelector(".nod-btn"); if (nb2) nb2.classList.add("pop"); toast(`You nodded at ${L.name}.`); srvNod(L); break; }
 if (L.kind !== "recorded" && Math.random() < 0.65) L.nodBackAt = Date.now() + (6 + Math.random() * 14) * 1000;
 save(); route.keepScroll = true; render(); route.keepScroll = false;
@@ -1702,6 +1739,12 @@ if (Math.random() < 0.5) S.pairNodBack = Date.now() + (20 + Math.random() * 70) 
 save(); toast(`You nodded at ${tn}.`); route.keepScroll = true; render(); route.keepScroll = false; break;
 }
 case "paste": {
+if (native.isNative()) {
+const h = await native.healthToday();
+if (!h) { toast("Nothing from Apple Health yet. If you turned access off, open the Health app, then Sharing, then Apps, then Elsewhere."); break; }
+const r = { mi: h.mi != null ? h.mi : milesFor(h.steps), steps: h.steps || 0 };
+applyHealth(r.mi); toast(healthMsg(r)); render(); break;
+}
 let txt = "";
 try { txt = await navigator.clipboard.readText(); } catch (err) { /* refused */ }
 const r = readHealthValue(txt);
@@ -1882,4 +1925,11 @@ if (/[?&#](code|error)=/.test(location.search + location.hash)) finishSignIn();
 else if (live()) refresh();
 if (LIVE) loadProviders();
 else if (S.walk && S.walk.status === "waiting") setTimeout(tick, Math.max(0, S.walk.matchAt - Date.now()) + 50);
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+if (native.isNative()) {
+// The iPhone app: today's Apple Health total on every open, and Keeper as the App Store sees it.
+const healthNow = async () => { if (!S.onboarded || !S.walk) return; const h = await native.healthToday(); if (h) { applyHealth(h.mi != null ? h.mi : milesFor(h.steps)); softRender(); } };
+healthNow();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) healthNow(); });
+native.keeperPrices().then((p) => { if (p) ui.prices = p; });
+native.keeperActive().then((a) => { if (a != null && !S.admin) { S.keeper = a; save(); softRender(); } });
+} else if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
