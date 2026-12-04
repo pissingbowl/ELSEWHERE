@@ -539,7 +539,7 @@ function viewWelcome() {
 return oneTagline(`<div class="landing"><main class="page onboard landing-main"><div class="ob-art">${vesselSVGStatic()}</div>
 <p class="mono accent">LIMINAL ODDITIES</p><h1 class="display">Elsewhere</h1>
 <p class="landing-hero">${esc(TAGLINE)}</p>
-<p class="lead">Somewhere else, someone is walking too. For a year, your miles and theirs fill one cabinet of journeys, from the top of the Eiffel Tower to the bottom of the sea.</p>
+<p class="lead">For a year, your miles and theirs fill one cabinet of journeys, from the top of the Eiffel Tower to the bottom of the sea.</p>
 <p class="sub">Your Trailmate knows you by a trail name and by your miles, and that's all either of you ever learns.</p>
 ${"standalone" in navigator && !standalone() ? `<p class="sub small">Add Elsewhere to your Home Screen before you begin: in Safari, tap Share, then <b>Add to Home Screen</b>. The Home Screen version keeps its own walk, separate from Safari's.</p>` : ""}
 <p class="sub small">No ads, no tracking cookies and no location, ever. ${legalLink("privacy.html", "Privacy")} · ${legalLink("cookies.html", "Cookies")} · ${legalLink("terms.html", "Terms")}</p>

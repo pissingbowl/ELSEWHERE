@@ -23,9 +23,9 @@ Character limits are Apple's; counts are given where they're tight. Check every 
 
 ## Promotional text (170 max, changeable without review)
 
-> Somewhere else, a stranger is walking too. Your steps and theirs fill the same postcard. December brings snow globes to your cabinet.
+> Your steps and theirs fill the same postcard. December brings snow globes to your cabinet.
 
-(143)
+(90)
 
 ## Description (4,000 max)
 
@@ -77,7 +77,7 @@ Before submitting: cut any line the shipped build doesn't support. As of Dec 4, 
 Required: 6.9-inch iPhone (1320 × 2868 or 1290 × 2796), up to 10. iPad only if the app ships on iPad (Capacitor's default is iPhone and iPad; `docs/IOS.md` sets iPhone only to skip this).
 
 Suggested five, in order, each with one line of caption above the phone:
-1. The cabinet filling, Wren & Reed. "Somewhere else, someone is walking too."
+1. The cabinet filling, Wren & Reed. (Caption open.)
 2. Next on the road, a landmark close. "Your steps and theirs, one road."
 3. A postcard with two trail names. "Reach it together and a postcard arrives."
 4. The nod. "One nod. That's the whole conversation."
