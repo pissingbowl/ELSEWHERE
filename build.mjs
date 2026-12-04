@@ -4,7 +4,7 @@ import { build } from "esbuild";
 import fs from "node:fs";
 import { applyAppPatches } from "./app-patches.mjs";
 
-const FILES = ["index.html", "app.js", "api.js", "data.js", "styles.css", "sw.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "brand.css", "celebrate.js", "postcard-share.js", "looks.js"];
+const FILES = ["index.html", "app.js", "api.js", "data.js", "styles.css", "sw.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "brand.css", "celebrate.js", "postcard-share.js", "looks.js", "privacy.html", "terms.html", "cookies.html", "legal.css"];
 fs.mkdirSync("dist/vendor", { recursive: true });
 for (const f of FILES) fs.copyFileSync(f, `dist/${f}`);
 

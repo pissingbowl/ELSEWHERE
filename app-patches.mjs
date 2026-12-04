@@ -58,12 +58,12 @@ function nextLegCard() {
   const w = S.walk, change = '<button class="link small" data-act="go" data-to="handoff">See every choice</button>';
   if (w.status === "waiting" && S.srv && S.srv.last_pair) {
     w.lastName = w.lastName || S.srv.last_pair.partner_name;
-    return '<div class="card"><span class="mono accent">FINDING YOUR NEXT TRAILMATE</span><p>You&#39;re in line, and the next walker who joins walks the next leg with you. You can change that whenever you like.</p><div class="tools"><button class="btn sm" data-act="hold">Take a week first</button><button class="btn sm" data-act="alone">Walk with everyone</button></div>' + change + '</div>';
+    return '<div class="card"><span class="mono accent">FINDING YOUR NEXT TRAILMATE</span><p>You&#39;re in line, and the next walker who joins walks the next leg with you. You can change that whenever you like.</p><div class="tools"><button class="btn sm" data-act="hold">Take a week first</button><button class="btn sm" data-act="alone">Walk with everyone</button></div>' + change + '<button class="link small" data-act="sheet" data-id="report">Report or block ' + esc(w.lastName || "your last Trailmate") + '</button></div>';
   }
   if (w.status === "holding") return '<div class="card"><span class="mono accent">A QUIET WEEK</span><p>You chose a week before anyone new joins. You can change that whenever you like.</p><button class="btn primary" data-act="welcome">Welcome a new walker now</button>' + change + '</div>';
   if (w.status === "alone") return '<div class="card"><span class="mono accent">WALKING WITH EVERYONE</span><p>Your miles keep filling your cabinet and the community total.</p><button class="btn primary" data-act="welcome">Welcome a new walker</button>' + change + '</div>';
   if (w.status === "handoff") return '<button class="card banner" data-act="go" data-to="handoff"><span class="mono accent">THE NEXT LEG</span><span>Who walks the next leg with you is up to you. Tap to choose.</span></button>';
-  if (w.status === "active" && w.them) return '<div class="card"><span class="mono accent">YOUR TRAILMATE</span><p>You&#39;re walking with ' + esc(w.them.name) + '. If you ever want a change, you can finish your leg, and someone new walks on with them.</p><button class="link small" data-act="sheet" data-id="finish">Finish your leg of the walk</button></div>';
+  if (w.status === "active" && w.them) return '<div class="card"><span class="mono accent">YOUR TRAILMATE</span><p>You&#39;re walking with ' + esc(w.them.name) + '. If you ever want a change, you can finish your leg, and someone new walks on with them.</p><button class="link small" data-act="sheet" data-id="finish">Finish your leg of the walk</button>' + (live() ? '<button class="link small" data-act="sheet" data-id="report">Report or block ' + esc(w.them.name) + '</button>' : '') + '</div>';
   if (w.status === "waiting") return '<div class="card"><span class="mono accent">FINDING YOUR FIRST TRAILMATE</span><p>You&#39;re in line, and the next walker who joins walks with you. Your miles already count.</p></div>';
   return "";
 }
@@ -80,7 +80,7 @@ function viewHandoff() {`],
   ['${w.status === "alone" ? `<div class="card"><span class="mono accent">WALKING WITH EVERYONE</span><p>Your miles keep filling your cabinet and the community total.</p><button class="btn primary" data-act="welcome">Welcome a new walker</button></div>` : ""}', '${nextLegCard()}'],
 
   // Postcard celebration: new postcards play celebrate.js and wait in the Journal tab's badge until the Journal is opened.
-  ["function cardOf(id) {", `// New postcards celebrate on arrival (celebrate.js), then wait in the Journal tab's badge until the Journal is opened.
+  ["function cardOf(id) {", `// New postcards celebrate on arrival (celebrate.js), then wait in the Postcards tab's badge until it is opened.
 // Postcards still flying toward the tab are left out of the badge until they land.
 const inFlight = new Set();
 function unreadPostcards() {
@@ -107,7 +107,7 @@ function celebratePostcards(ids) {
     target: () => document.querySelector('.tabs:not(.tabs-top) .tab[data-to="journal"]'),
     arrive: land,
     open: (id) => { ids.forEach(land); go("postcard", { id }); },
-    done: (n, last) => { ids.forEach(land); toast(n > 1 ? n + " postcards added to your journal" : "Added to your journal", last); },
+    done: (n, last) => { ids.forEach(land); toast(n > 1 ? n + " postcards added to Postcards" : "Added to Postcards", last); },
   })).catch(() => { ids.forEach(land); toast("Postcard: " + cards[cards.length - 1].title, ids[ids.length - 1]); }), 60);
 }
 function cardOf(id) {`],
