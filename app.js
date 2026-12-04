@@ -553,14 +553,14 @@ function oneTagline(html) { return html.replace(`<p class="welcome-line">${TAGLI
 function landingPhone() {
 const bar = (pct, cls) => `<span class="lp-bar"><i class="${cls}" style="width:${pct}%"></i></span>`;
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
-<p class="lp-mono">YOUR TRAILMATE</p><p class="lp-title">Day 12 with Reed</p>
-<div class="lp-card"><p class="lp-mono">TOGETHER THIS WEEK</p>
-<p class="lp-row lp-total">26 mi<b></b></p><span class="lp-bar stack"><i class="you" style="width:44%"></i><i class="them" style="width:36%"></i></span>
-<p class="lp-row lp-key"><span class="lp-dot you"></span>You<span class="lp-dot them"></span>Reed</p></div>
-<div class="lp-card"><p class="lp-mono">IN THE CABINET</p><p class="lp-big">Through the Panama Canal</p><p class="lp-sub">6 mi to the Pacific, together</p>${bar(88, "both")}</div>
-<div class="lp-postcard"><span class="lp-pc-art"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice"><path d="M2 90L22 62L30 68L44 44L50 50L60 22L70 40L76 36L98 90Z"/><path class="snow" d="M54 36L60 22L66 34L62 32L58 37Z"/></svg></span>
-<span class="lp-pc-text"><span class="lp-mono">POSTCARD · DAY 9</span><span class="lp-big">Everest</span><span class="lp-sub">You &amp; Reed, from two places at once</span></span></div>
-<p class="lp-nod"><span class="lp-nod-dot"></span><span class="lp-nod-text">Reed nodded at you</span><b>Nod back</b></p></div></aside>`;
+<p class="lp-mono">YOUR WALK</p><p class="lp-title">Your steps, all the way up Everest</p>
+<div class="lp-hill"><svg viewBox="0 0 100 92" preserveAspectRatio="xMidYMax meet"><defs><linearGradient id="lpFill" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A1F"/><stop offset="1" stop-color="#FFD23F"/></linearGradient><clipPath id="lpClimb"><rect x="0" y="39" width="100" height="60"/></clipPath></defs>
+<path class="lp-hill-empty" d="M2 90L22 62L30 68L44 44L50 50L60 22L70 40L76 36L98 90Z"/><path fill="url(#lpFill)" clip-path="url(#lpClimb)" d="M2 90L22 62L30 68L44 44L50 50L60 22L70 40L76 36L98 90Z"/><path class="lp-hill-line" d="M0 39H100"/></svg>
+<span class="lp-hill-tag">29,032 ft</span></div>
+<p class="lp-row lp-total">4.1 of 5.5 mi<b></b></p>${bar(75, "climb")}
+<p class="lp-sub">Your phone counts the steps and the mountain fills as you go. Reach the top and a postcard comes to you.</p>
+<p class="lp-next"><span class="lp-mono">NEXT</span>Down to Challenger Deep, 6.8 mi</p>
+<p class="lp-quiet"><span class="lp-dot them"></span>Reed, a stranger somewhere else, is on this walk too.</p></div></aside>`;
 }
 function viewUpgrade() {
 return `<main class="page onboard"><div class="ob-art">${vesselSVGStatic()}</div>
