@@ -22,7 +22,7 @@ What's been decided, who decided it, and what's still open. Charlie's answers to
 | Display styles | **Next six are Claude's pick, with snow globes for December.** Ornaments, lava lamps, kites, paper boats, gardens and hourglasses are in PR #2; snow globes are already in the app. | Charlie (turn 179) |
 | Vercel | Connected: project `elsewhere`, live at elsewhere-seven-zeta.vercel.app, a preview for every branch. The old beta project stays untouched. | Charlie, Dec 4 |
 | Serviceable software | **Anything a walker can do by accident, support can fix.** First case: "Finish your leg" can be undone by the walker for ten minutes, and after that an admin can reconnect the pair from Settings > Admin. Every undo and reconnect is written to a private support log. A leg that ended in a report can't be reconnected. | Charlie, Dec 4 |
-| Walk now (server) | Built and live in the database: `walk_now_start`, heartbeats, matching (Trailmate first, then someone else who's out), five nods a day. The app already has Walk now screens behind a switch (`WALK_NOW = false`), running on a simulated partner; connecting them to the server is next. | Built Dec 4 |
+| Walk now (server) | Built and live in the database: `walk_now_start`, heartbeats, matching (Trailmate first, then someone else who's out), five nods a day. The app screens talk to it in previews only; production keeps Walk now off. | Built Dec 4 |
 | Everything else on the CAMINO list | "The rest I agree on all", to be worked out with Duet. | Charlie (turn 179) |
 
 ## Left on paper on purpose
@@ -34,5 +34,5 @@ What's been decided, who decided it, and what's still open. Charlie's answers to
 
 - **Legal pages**: entity name, contact email and a lawyer's review (see `LAUNCH-CHECKLIST.md`).
 - **Real sign-in** (open item 8): the app side is built; switching each provider on needs accounts only Charlie can open (`LAUNCH-CHECKLIST.md` has the steps).
-- **Walk now in the app**: the server is ready and the screens exist behind `WALK_NOW`; they still run on a simulated partner.
+- **Walk now for everyone**: the app talks to the server in previews; switching it on in production is Charlie's call once it has been tried on two phones.
 - **Keeper subscription**, native iPhone app, Live Activity, App Store paperwork, beta switch off, test data wipe: see the CAMINO list, items 14 to 22.

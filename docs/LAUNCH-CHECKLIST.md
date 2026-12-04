@@ -31,6 +31,8 @@ https://github.com/pissingbowl/ELSEWHERE/compare/main...tonight
 
 It holds sign-in (`signin`), the name quiz (`name-quiz`), the landing page (`landing`), the Walk now server plus finish-leg undo and support reconnect (`walk-now`), and this checklist and the decisions log (`decisions-log`). The separate branches stay in case you'd rather merge them one at a time; `walk-now` and the others touch the same lines of app.js, which `tonight` has already sorted out.
 
+It also has the Walk now screens talking to the server, switched on only in previews: elsewhere-seven-zeta.vercel.app keeps Walk now off after the merge. To try it, open two previews on two phones and start a walk on both. To switch it on for everyone, change the `WALK_NOW` line in app.js (ask Claude).
+
 PR #2 (six new display styles) is separate and can go in before or after.
 
 All database changes are already live and backward compatible, so merging only changes what elsewhere-seven-zeta.vercel.app shows. The beta at the-long-walk-mocha.vercel.app keeps working either way.
