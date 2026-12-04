@@ -1,0 +1,226 @@
+/* Elsewhere brand layer. Loads after styles.css and restyles the app in brand A:
+   Unbounded for headlines and numbers, DM Sans for everything else, a white ground by day
+   and an Ink ground by night, Sunrise orange for you and Sky blue for your Trailmate. */
+
+:root {
+  --sunrise: #FF5A1F; --sunrise-soft: #FF7A47; --sunrise-ink: #C2410C;
+  --daylight: #FFD23F; --sky: #3D8BFF; --sky-soft: #7CB3FF; --sky-ink: #1D5FD1;
+  --meadow: #19B36B; --meadow-ink: #0F7A47; --meadow-soft: #4FD99A; --bloom: #FF7AB6; --ink: #14162B;
+  --serif: "Unbounded", "Arial Black", system-ui, sans-serif;
+  --sans: "DM Sans", -apple-system, system-ui, sans-serif;
+  --mono: "DM Sans", -apple-system, system-ui, sans-serif;
+}
+/* Text in the accent colours needs a deeper shade on a light ground to stay readable. */
+body { --accent-text: var(--accent); --water-text: var(--water); }
+body[data-style="plates"] {
+  --bg: #FFFFFF; --text: var(--ink); --sub: #5B6075; --line: #E3E6EC; --card: #FFFFFF;
+  --accent: var(--sunrise); --accent-text: var(--sunrise-ink); --on: var(--ink);
+  --water: var(--sky); --water-text: var(--sky-ink); --danger: #C8371D; color-scheme: light;
+}
+body[data-style="stars"] {
+  --bg: var(--ink); --text: #FFFFFF; --sub: #A9AECB; --line: #2E3358; --card: #1D2142;
+  --accent: var(--sunrise-soft); --accent-text: var(--sunrise-soft); --on: var(--ink);
+  --water: var(--sky-soft); --water-text: var(--sky-soft);
+}
+html:has(body[data-style="plates"]) { background: #FFFFFF; }
+html:has(body[data-style="stars"]) { background: var(--ink); }
+
+/* In a Home Screen app the clock and battery are drawn in white over the page, so they sit on an Ink strip. */
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); background: var(--ink); z-index: 60; pointer-events: none; }
+
+/* Type */
+body { font-family: var(--sans); }
+b { font-weight: 700; }
+.lead { font-size: 17px; font-weight: 500; }
+.display { font-weight: 800; font-size: 32px; line-height: 1.05; letter-spacing: -0.035em; }
+.display.sm { font-size: 26px; line-height: 1.1; }
+.display.xs { font-size: 19px; line-height: 1.15; letter-spacing: -0.02em; }
+.mono { font-weight: 700; font-size: 11.5px; letter-spacing: 0.1em; }
+.big { font-weight: 800; font-size: 26px; letter-spacing: -0.03em; }
+.hero-title { font-weight: 700; font-size: 19px; line-height: 1.2; letter-spacing: -0.02em; }
+.c-title, .pc-title { font-weight: 700; font-size: 18px; line-height: 1.2; letter-spacing: -0.015em; }
+.quote { font-weight: 600; font-size: 18px; line-height: 1.3; letter-spacing: -0.015em; }
+.j-title { font-weight: 700; font-size: 16px; line-height: 1.25; letter-spacing: -0.01em; }
+.f-name { font-weight: 800; font-size: 20px; letter-spacing: -0.03em; }
+.coll-num { font-weight: 800; font-size: 32px; letter-spacing: -0.035em; }
+.coll-row .big { font-size: 20px; }
+.num b { font-weight: 800; font-size: 17px; letter-spacing: -0.02em; }
+.wn-title { font-weight: 800; font-size: 20px; letter-spacing: -0.03em; }
+.walk-nums .big { font-size: 34px; }
+.code { font-family: var(--serif); font-weight: 700; font-size: 26px; letter-spacing: 0.12em; }
+.tag { font-weight: 700; font-size: 9.5px; letter-spacing: 0.08em; }
+
+/* Colour roles */
+.accent, .link, .back, .c-row, .srow.on, .t-status.full { color: var(--accent-text); }
+.tag { color: var(--accent-text); border-color: var(--accent-text); }
+.water, .rec-tag, .rec-end, .t-status.full.water { color: var(--water-text); }
+.link { font-weight: 600; text-decoration-thickness: 2px; }
+
+/* Header: the wordmark on the left and the day count in a Daylight pill */
+.top .mono:first-child { font-family: var(--serif); font-weight: 800; font-size: 17px; letter-spacing: -0.04em; text-transform: lowercase; color: var(--text); }
+.top .mono:nth-child(2) { background: var(--daylight); color: var(--ink); padding: 5px 10px; border-radius: 999px; font-size: 11px; }
+.iconbtn { color: var(--text); }
+
+/* Surfaces */
+.card, .choice { border-width: 2px; border-radius: 22px; }
+.num { border-width: 2px; border-radius: 18px; }
+.field input, .field select, textarea, .inline input { border-width: 2px; border-radius: 16px; }
+.bar { height: 8px; border-radius: 4px; }
+.sheet, .dropdown { border-width: 2px; }
+
+/* Buttons */
+.btn { min-height: 52px; border-width: 2px; font-weight: 700; font-size: 16px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+.btn.sm { min-height: 44px; font-size: 14px; }
+.pill { border-width: 2px; font-weight: 600; }
+.pill.solid { color: var(--ink); font-weight: 700; }
+
+/* Today: the Ink card with your miles in orange and your Trailmate's in blue */
+.card.today { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
+.card.today .sub { color: rgba(255, 255, 255, 0.72); }
+.today > div:nth-child(1) .big { color: var(--sunrise-soft); }
+.today > div:nth-child(2) .big { color: var(--sky-soft); }
+.today .stepcount, .today .health-link { color: var(--daylight); }
+body[data-style="stars"] .card.today { background: #262B57; border-color: #262B57; }
+
+/* Next on the road: a Meadow progress bar */
+.hero .mono.accent { color: var(--meadow-ink); }
+.hero .bar { height: 10px; border-radius: 5px; }
+.hero .bar > span { background: var(--meadow); }
+body[data-style="stars"] .hero .mono.accent { color: var(--meadow-soft); }
+
+/* Tabs */
+.tab { font-weight: 700; font-size: 11.5px; }
+.tab.on { color: var(--accent-text); }
+.tabs { border-top-width: 2px; }
+.tabs.tabs-top { border-bottom-width: 2px; }
+
+/* Welcome: the trail mark and wordmark on a Daylight page */
+html:has(.trail-mark) { background: var(--daylight); }
+body:has(.trail-mark) { background: var(--daylight); --text: var(--ink); --sub: #45485E; --accent: var(--sunrise); --accent-text: var(--ink); color: var(--ink); }
+body:has(.trail-mark) #sky { opacity: 0; }
+.trail-mark { color: var(--ink); width: 240px; height: auto; }
+.wordmark { margin: -6px 0 22px; font-family: var(--serif); font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: -0.045em; text-align: center; }
+.welcome-line { font-family: var(--serif); font-weight: 700; font-size: 25px; line-height: 1.15; letter-spacing: -0.025em; }
+
+/* Beta: the test-miles card, tinted Daylight so it reads as temporary */
+.card.beta { background: color-mix(in srgb, var(--daylight) 24%, var(--card)); border-color: var(--daylight); border-style: dashed; }
+.card.beta .mono { color: var(--text); }
+.card.beta .pill { background: var(--card); min-width: 76px; justify-content: center; }
+
+/* Safari on older systems shrinks whatever sits inside a button to fit its text, which collapses progress bars
+   and squeezes split rows together. Cards and choices that are buttons stretch their contents full width. */
+button.card, button.choice { align-items: stretch; }
+/* The tab bars sit nearly solid, so the page scrolling underneath never shows through the labels. */
+.tabs { background: color-mix(in srgb, var(--bg) 96%, transparent); }
+@media (min-width: 700px) { .tabs.tabs-top { background: color-mix(in srgb, var(--bg) 96%, transparent); } }
+
+/* Postcard celebration (celebrate.js) and the Journal tab's count of unread postcards */
+.tab { position: relative; }
+.tab-badge { position: absolute; top: 3px; left: calc(50% + 7px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--sunrise); color: var(--ink); font-size: 10.5px; font-weight: 800; line-height: 18px; text-align: center; }
+.tabs-top .tab-badge { position: static; margin-left: 2px; }
+.cele { position: fixed; inset: 0; z-index: 70; overflow: hidden; -webkit-user-select: none; user-select: none; }
+.cele-dim { position: absolute; inset: 0; background: rgba(20, 22, 43, 0.76); opacity: 0; }
+.cele-rays { position: absolute; left: 50%; top: 50%; width: 900px; height: 900px; margin: -450px 0 0 -450px; opacity: 0; pointer-events: none; }
+.cele-rays polygon { fill: var(--daylight); opacity: 0.26; }
+.cele-head { position: absolute; left: 0; right: 0; top: calc(50% - 205px); width: max-content; max-width: calc(100% - 32px); margin: 0 auto; padding: 9px 20px 11px; border-radius: 999px; background: var(--ink); box-shadow: 0 0 0 3px var(--daylight); text-align: center; font-family: var(--serif); font-weight: 800; font-size: 26px; letter-spacing: -0.035em; color: var(--daylight); opacity: 0; }
+.cele-hint { position: absolute; left: 0; right: 0; top: calc(50% + 150px); text-align: center; color: rgba(255, 255, 255, 0.8); font-size: 13px; font-weight: 600; opacity: 0; }
+.cele-card { position: absolute; left: 50%; top: 50%; display: block; width: 264px; height: 214px; margin: -107px 0 0 -132px; padding: 0; border: 0; border-radius: 20px; background: #FFFFFF; color: var(--ink); text-align: left; overflow: hidden; opacity: 0; box-shadow: 0 0 0 3px var(--ink), 0 26px 50px rgba(0, 0, 0, 0.35); transform-origin: 50% 50%; cursor: pointer; }
+.cele-kind { display: block; padding: 15px 18px; background: var(--daylight); font: 800 11px/1 var(--sans); letter-spacing: 0.12em; }
+.cele-art { display: block; width: 60px; height: 60px; margin: 14px 18px 0; }
+.cele-art svg { width: 100%; height: 100%; }
+.cele-title { display: block; margin: 10px 18px 0; font: 800 19px/1.2 var(--serif); letter-spacing: -0.025em; }
+.cele-stamp { position: absolute; right: 14px; top: 52px; width: 78px; height: 78px; border-radius: 50%; border: 4px solid var(--sunrise); color: var(--sunrise-ink); background: rgba(255, 255, 255, 0.75); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 11px/1 var(--sans); letter-spacing: 0.1em; opacity: 0; }
+.cele-stamp b { font: 800 24px/1 var(--serif); letter-spacing: -0.03em; margin-top: 2px; }
+.cele-bit { position: absolute; display: block; pointer-events: none; z-index: 2; }
+.cele-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px #FFFFFF; }
+.cele-ring { width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--sunrise); box-sizing: border-box; }
+
+/* Save or share: the postcard as a picture to keep (postcard-share.js) */
+.pc-share { margin-top: 6px; }
+.pcs { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; }
+.pcs-scrim { position: absolute; inset: 0; background: #14162B; animation: fadeIn 0.2s ease-out; }
+.pcs-sheet { position: relative; width: 100%; max-width: 480px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: calc(var(--safe-t) + 18px) 18px calc(var(--safe-b) + 18px); display: flex; flex-direction: column; gap: 12px; animation: sheetUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pcs-img { display: block; align-self: center; width: 100%; max-width: min(380px, calc((100dvh - var(--safe-t) - var(--safe-b) - 230px) * 0.8)); height: auto; border-radius: 16px; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45); -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+.pcs-hint { margin: 2px 0 0; text-align: center; color: #FFFFFF; font-size: 14px; font-weight: 600; }
+.pcs-actions { display: flex; gap: 10px; }
+.pcs-actions .btn { flex: 1 1 0; text-decoration: none; }
+.pcs .pcs-done { background: transparent; border-color: rgba(255, 255, 255, 0.55); color: #FFFFFF; }
+
+/* Lighter pages for every style. Jars, medallions and the six newer styles sit on bright, tinted grounds,
+   and night trades near-black for a dusk indigo. */
+body[data-style="jars"], body[data-style="medals"], body[data-style="snow"], body[data-style="gumballs"],
+body[data-style="holo"], body[data-style="pixels"], body[data-style="aquarium"], body[data-style="topo"] {
+  --text: var(--ink); --sub: #5B6075; --card: #FFFFFF; --on: var(--ink);
+  --accent: var(--sunrise); --accent-text: var(--sunrise-ink); --water: var(--sky); --water-text: var(--sky-ink);
+  --danger: #C8371D; color-scheme: light;
+}
+body[data-style="jars"] { --bg: #FFF3DC; --line: #EBDDBF; }
+body[data-style="medals"] { --bg: #EAF3FF; --line: #D2E0F2; }
+body[data-style="snow"] { --bg: #EAF5FF; --line: #CFE2F5; --accent: var(--sky); --accent-text: var(--sky-ink); }
+body[data-style="gumballs"] { --bg: #FFEFF6; --line: #F6CFE1; --accent: var(--bloom); --accent-text: #B0125A; }
+body[data-style="holo"] { --bg: #F3EFFF; --line: #DCD3F7; --accent: var(--sky); --accent-text: var(--sky-ink); }
+body[data-style="pixels"] { --bg: #EAFBF1; --line: #C6EBD6; --accent: var(--meadow); --accent-text: var(--meadow-ink); }
+body[data-style="aquarium"] { --bg: #E5F8FF; --line: #C3E8F6; }
+body[data-style="topo"] { --bg: #FFF7D6; --line: #F0DD99; }
+html:has(body[data-style="jars"]) { background: #FFF3DC; }
+html:has(body[data-style="medals"]) { background: #EAF3FF; }
+html:has(body[data-style="snow"]) { background: #EAF5FF; }
+html:has(body[data-style="gumballs"]) { background: #FFEFF6; }
+html:has(body[data-style="holo"]) { background: #F3EFFF; }
+html:has(body[data-style="pixels"]) { background: #EAFBF1; }
+html:has(body[data-style="aquarium"]) { background: #E5F8FF; }
+html:has(body[data-style="topo"]) { background: #FFF7D6; }
+body[data-style="stars"] {
+  --bg: #2E3984; --text: #FFFFFF; --sub: #D3D8F7; --line: #4C58A8; --card: #3A4594;
+  --accent: var(--daylight); --accent-text: var(--daylight); --on: var(--ink); --water: var(--sky-soft); --water-text: #BFD9FF;
+}
+html:has(body[data-style="stars"]) { background: #2E3984; }
+body[data-style="stars"] .card.today { background: #222B6E; border-color: #222B6E; }
+.jar-tile .label { background: #FFFFFF; color: var(--ink); border: 1px solid var(--line); }
+
+/* The Display menu scrolls when it holds more styles than fit. */
+.dropdown { max-height: calc(100dvh - var(--safe-t) - 96px); overflow-y: auto; }
+
+/* Motion for the newer styles (looks.js): each idles on its own, leans with the tilt and plays a shake. */
+.lk-snow, .lk-gum { transform: rotate(calc(var(--tx) * 5deg)); transform-origin: 50% 95%; transition: transform 0.45s ease-out; }
+.lk-sway { transform-box: view-box; transform-origin: 50px 90px; animation: lkSway 5s ease-in-out infinite; }
+@keyframes lkSway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.lk-flake { animation: lkFlake 3.5s linear infinite; }
+@keyframes lkFlake { 0% { transform: translate(0, -7px); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translate(calc(var(--dx) * 0.2), 9px); opacity: 0; } }
+body.shaking .lk-flake { animation: lkBlizzard 1.6s ease-out 1 !important; }
+@keyframes lkBlizzard { 0% { transform: translate(0, 0); opacity: 1; } 30% { transform: translate(var(--dx), -16px); } 100% { transform: translate(calc(var(--dx) * -0.4), 6px); opacity: 0.9; } }
+.lk-bob { transform-box: view-box; transform-origin: 50px 90px; animation: lkBob 3.2s ease-in-out infinite; }
+@keyframes lkBob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-1.8px) rotate(1.2deg); } }
+.gb-balls { transform: translate(calc(var(--tx) * 4px), calc(var(--ty) * 2px)); transition: transform 0.5s ease-out; }
+body.shaking .gb-balls { animation: gbRattle 0.9s ease-out; }
+@keyframes gbRattle { 0% { transform: translate(0, 0); } 15% { transform: translate(-5px, -6px); } 30% { transform: translate(5px, 2px); } 45% { transform: translate(-3px, -4px); } 60% { transform: translate(3px, 1px); } 100% { transform: translate(0, 0); } }
+.holo-tilt { transform: translate(calc(var(--tx) * 40px), calc(var(--ty) * 30px)); transition: transform 0.4s ease-out; }
+.holo-drift { animation: holoDrift 7s ease-in-out infinite alternate; }
+@keyframes holoDrift { from { transform: translate(-30px, -20px); } to { transform: translate(30px, 20px); } }
+.holo-sheen { animation: holoSheen 3.6s ease-in-out infinite; }
+@keyframes holoSheen { 0%, 55% { transform: translateX(-20px) rotate(25deg); } 100% { transform: translateX(170px) rotate(25deg); } }
+body.shaking .tile:nth-child(odd) .lk-holo, body.shaking .big-vessel .lk-holo { animation: flipA 1.1s cubic-bezier(0.3, 0.7, 0.3, 1); }
+body.shaking .tile:nth-child(even) .lk-holo { animation: flipB 1.1s cubic-bezier(0.3, 0.7, 0.3, 1); }
+.lk-px { transform: translate(calc(var(--tx) * 2px), calc(var(--ty) * 2px)); transition: transform 0.3s ease-out; }
+.px-tw { animation: pxTw 2.2s steps(2) infinite; }
+@keyframes pxTw { 50% { opacity: 0.35; } }
+body.shaking .lk-px { animation: pxGlitch 0.7s steps(3) 1; }
+@keyframes pxGlitch { 0% { transform: translate(0, 0); filter: none; } 25% { transform: translate(-3px, 1px); filter: hue-rotate(90deg); } 50% { transform: translate(3px, -2px); filter: hue-rotate(200deg) saturate(2); } 75% { transform: translate(-1px, 2px); filter: hue-rotate(300deg); } 100% { transform: translate(0, 0); filter: none; } }
+.aq-tilt { transform-box: view-box; transform-origin: 50px 60px; transform: rotate(calc(var(--tx) * -14deg)); transition: transform 0.35s ease-out; }
+.aq-slosh { transform-box: view-box; transform-origin: 50px 60px; }
+body.shaking .tile:nth-child(odd) .aq-slosh, body.shaking .big-vessel .aq-slosh { animation: sloshA 1.4s ease-out; }
+body.shaking .tile:nth-child(even) .aq-slosh { animation: sloshB 1.4s ease-out; }
+.aq-wave { animation: aqWave 2.6s linear infinite; }
+@keyframes aqWave { to { transform: translateX(50px); } }
+.aq-bub { opacity: 0; animation: aqBub 2.8s ease-in infinite; }
+@keyframes aqBub { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translateY(var(--rise)); opacity: 0; } }
+.aq-fish { transform-box: fill-box; transform-origin: center; animation: aqFish 6s ease-in-out infinite; }
+.aq-fish.b { animation-duration: 7.5s; animation-delay: -3s; }
+@keyframes aqFish { 0% { transform: translateX(calc(var(--fx) * -1)) scaleX(-1); } 48% { transform: translateX(var(--fx)) scaleX(-1); } 52% { transform: translateX(var(--fx)) scaleX(1); } 98% { transform: translateX(calc(var(--fx) * -1)) scaleX(1); } 100% { transform: translateX(calc(var(--fx) * -1)) scaleX(-1); } }
+.topo-shade { transform: translate(calc(2px - var(--tx) * 3px), calc(2px - var(--ty) * 3px)); transition: transform 0.5s ease-out; }
+.topo-trail { animation: topoMarch 1.6s linear infinite; }
+@keyframes topoMarch { to { stroke-dashoffset: -9.2; } }
+.topo-ring { transform-box: fill-box; transform-origin: center; }
+body.shaking .topo-ring { animation: topoPulse 0.9s ease-out; }
+@keyframes topoPulse { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.07); } 65% { transform: scale(0.97); } }
