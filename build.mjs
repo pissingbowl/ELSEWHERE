@@ -2,6 +2,7 @@
 // so the app never loads code from another origin.
 import { build } from "esbuild";
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import { applyAppPatches } from "./app-patches.mjs";
 import { ENTITY, SUPPORT_EMAIL, SITE_URL } from "./config.js";
 
@@ -43,4 +44,6 @@ for (const page of ["privacy.html", "terms.html", "cookies.html"]) {
   html = html.split("{{SITE_URL}}").join(SITE_URL);
   fs.writeFileSync(file, html);
 }
+// Every built script must parse. A syntax error in a module the app loads later (api.js) only shows up as "couldn't connect".
+for (const f of fs.readdirSync("dist").filter((f) => f.endsWith(".js"))) execFileSync(process.execPath, ["--check", `dist/${f}`], { stdio: "inherit" });
 console.log("built dist/");
