@@ -581,29 +581,28 @@ ${ui.providers && ui.providers.length ? `<button class="link small center signin
 function oneTagline(html) { return html.replace(`<p class="welcome-line">${TAGLINE}</p>`, ""); }
 // Wide screens show a phone beside the welcome: an example pair, so a visitor on a laptop sees what the walk looks like.
 // It is a picture only, hidden from screen readers and from phones, where the welcome itself is the app.
-// Landing phone: the cabinet card and the icon under it step through four milestones, one every 5 seconds.
-const LP_MILESTONES = [
-["eiffel", "Up the Eiffel Tower", "0.4 mi to the top, together", 82],
-["titanic", "Down to the Titanic", "0.6 mi to the wreck, together", 75],
-["everest", "Up Everest", "1.2 mi to the summit, together", 78],
-["panama", "Through the Panama Canal", "9 mi to the Pacific, together", 82],
-];
-function lpIcon(id, k) {
+// Landing phone: a picture of the cabinet as the app draws it, from real vessels and a real daily checkpoint.
+// One shared total and one colour throughout. The marathon fills, then its real postcard arrives, every 12 seconds.
+function lpVessel(id, p, cls = "") {
 const v = VESSELS.find((x) => x.id === id), [y0, y1] = v.b;
-return `<svg class="lp-slide" style="--k:${k}" viewBox="0 0 100 100" width="96" height="96"><defs><clipPath id="lpClip${k}"><path d="${v.d}"/></clipPath>
-</defs>
-<path d="${v.d}" fill="#E3E6EC"/><g clip-path="url(#lpClip${k})"><rect class="lp-icon-fill" x="0" y="${y0}" width="100" height="${y1 - y0}" fill="#FF5A1F"/></g>
-<path d="${v.d}" fill="none" stroke="#1F2630" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+return `<svg viewBox="0 0 100 100" width="52" height="52"><defs><clipPath id="lpClip-${id}"><path d="${v.d}"/></clipPath></defs>
+<path d="${v.d}" fill="#E3E6EC"/><g clip-path="url(#lpClip-${id})"><rect class="lp-fill ${cls}" style="--p:${p}" x="0" y="${y0}" width="100" height="${y1 - y0}" fill="#FF5A1F"/></g>
+<path d="${v.d}" fill="none" stroke="#1F2630" stroke-width="2" stroke-linejoin="round"/></svg>`;
 }
 function landingPhone() {
-const bar = (pct, cls) => `<span class="lp-bar"><i class="${cls}" style="width:${pct}%"></i></span>`;
+const lpN = (mi) => (Math.round(mi * 10) / 10).toFixed(1).replace(/\.0$/, "");
+const pair = 24.6, next = VESSELS.find((v) => v.id === "marathon"), daily = DAILY.find((d) => d.id === "d-golden-gate"), today = 1.2;
+const bar = (pct) => `<span class="lp-bar"><i class="both" style="width:${pct}%"></i></span>`;
+const tiles = ["eiffel", "everest", "olympus", "marathon"].map((id) => { const v = VESSELS.find((x) => x.id === id), p = Math.min(1, pair / v.mi);
+return `<div class="lp-tile">${lpVessel(id, p, p < 1 ? "filling" : "")}<span class="lp-tname">${esc(v.name)}</span><span class="lp-mono">${p < 1 ? Math.floor(p * 100) + "%" : "FULL"}</span></div>`; }).join("");
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
-<p class="lp-mono">DAY 12 · TOGETHER</p>
-<div class="lp-card"><p class="lp-mono">TOGETHER THIS WEEK</p>
-<p class="lp-row lp-total">26 mi<b></b></p>${bar(80, "both")}</div>
-<div class="lp-card"><p class="lp-mono">IN THE CABINET</p><div class="lp-slides">${LP_MILESTONES.map(([id, title, sub, pct], k) => `<div class="lp-slide" style="--k:${k}"><p class="lp-big">${title}</p><p class="lp-sub">${sub}</p>${bar(pct, "both")}</div>`).join("")}</div></div>
-<div class="lp-icon">${LP_MILESTONES.map(([id], k) => lpIcon(id, k)).join("")}</div>
-<p class="lp-toast">Your Trailmate nodded at you</p></div></aside>`;
+<p class="lp-row lp-mono"><span>ELSEWHERE</span><b class="lp-day">DAY 12</b></p>
+<div><p class="lp-total">${lpN(pair)} mi</p><p class="lp-sub">walked together</p></div>
+<div class="lp-card"><p class="lp-mono lp-accent">NEXT ON THE ROAD</p><p class="lp-big">${lpN(next.mi - pair)} mi until ${esc(next.phrase)}</p>${bar(Math.floor((pair / next.mi) * 100))}</div>
+<div class="lp-card"><p class="lp-mono lp-accent">TODAY'S CHECKPOINT</p><p class="lp-big">${lpN(daily.mi - today)} mi until ${esc(daily.phrase)}</p>${bar(Math.round((today / daily.mi) * 100))}<p class="lp-mono">${esc(daily.name.toUpperCase())} · ${lpN(daily.mi)} MI TODAY, TOGETHER</p></div>
+<p class="lp-mono">THE CABINET</p><div class="lp-tiles">${tiles}</div>
+<div class="lp-postcard"><p class="lp-mono lp-accent">DAY 12 · POSTCARD</p><p class="lp-big">${esc(next.card[0])}</p><p class="lp-sub">${esc(firstSentence(next.card[1]))}</p></div>
+</div></aside>`;
 }
 function viewUpgrade() {
 return `<main class="page onboard"><div class="ob-art">${vesselSVGStatic()}</div>
