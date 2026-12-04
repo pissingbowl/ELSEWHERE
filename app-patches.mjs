@@ -148,7 +148,7 @@ case "pcshare": sharePostcard(id); break;`],
   ['<h1 class="display sm">${esc(c.card[0])}</h1><p class="pc-text lg">${esc(S.keeper ? c.card[1] : firstSentence(c.card[1]))}</p>${S.keeper ? "" : keeperNote()}</div></main>`;', '<h1 class="display sm">${esc(c.card[0])}</h1><p class="pc-text lg">${esc(S.keeper ? c.card[1] : firstSentence(c.card[1]))}</p>${S.keeper ? "" : keeperNote()}${shareButton(id)}</div></main>`;'],
   ['${S.keeper ? "" : keeperNote()}` : `<p class="pc-text">${esc(v.blurb)}', '${S.keeper ? "" : keeperNote()}${shareButton(v.id)}` : `<p class="pc-text">${esc(v.blurb)}'],
   // Six more cabinet styles (looks.js), free to try while BETA is on, and lighter jars, medallions and night sky.
-  ['import { VESSELS, WAYPOINTS, HIDDEN, FAMILIES, NAME_FIRST, NAME_SECOND, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";', `import { VESSELS, WAYPOINTS, HIDDEN, FAMILIES, NAME_FIRST, NAME_SECOND, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
+  ['import { VESSELS, WAYPOINTS, HIDDEN, DAILY, DAILY_GLYPHS, FAMILIES, NAME_FIRST, NAME_SECOND, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";', `import { VESSELS, WAYPOINTS, HIDDEN, DAILY, DAILY_GLYPHS, FAMILIES, NAME_FIRST, NAME_SECOND, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
 import { LOOKS, LOOK_MENU } from "./looks.js";`],
   ['const style = look(), full = p >= 1, water = v.kind === "w";', `const style = look(), full = p >= 1, water = v.kind === "w";
 if (LOOKS[style]) return LOOKS[style].svg(v, Math.min(1, p), i, size, { fillBox, nested });`],
