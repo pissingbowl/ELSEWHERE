@@ -140,6 +140,12 @@ export const FAMILIES = [
 ["Comet", "Orbit", "Nova", "Drift", "Halo"],
 ["Ember", "Flint", "Cinder", "Tinder", "Spark"]
 ];
+// Trail names: a walker picks one of five, each a first word and a second word drawn from these lists (3,600 names).
+// No two walkers share one: the server offers only names nobody has (trail_name_choices) and refuses a taken one.
+// Swap words here and in supabase/migrations/20261204210000_picked_trail_names.sql (the server only accepts
+// names these lists can make). Every first word is 7 letters or fewer and every second word 8 or fewer.
+export const NAME_FIRST = ["Tuesday", "Quiet", "Velvet", "Paper", "Rusty", "Copper", "Distant", "Gentle", "Pocket", "Sudden", "Lunar", "Foggy", "Static", "Woolen", "Amber", "Hollow", "Mellow", "Polite", "Spare", "Tidy", "Patient", "Faraway", "Marble", "Lamp", "Attic", "Sunday", "Humble", "Pebble", "Lantern", "Thrifty", "Cobalt", "Drowsy", "Gilded", "Misty", "Sleepy", "Breezy", "Dusty", "Plaid", "Tin", "Wooden", "Crooked", "Curious", "Early", "Crisp", "Pale", "Silver", "Hushed", "Rainy", "Snowy", "Windy", "Bashful", "Nimble", "Wobbly", "Tawny", "Ochre", "Indigo", "Jolly", "Gravel", "Clover", "Thistle"];
+export const NAME_SECOND = ["Biscuit", "Ferris", "Teaspoon", "Mailbox", "Ladder", "Kettle", "Raincoat", "Doorknob", "Trolley", "Postcard", "Banjo", "Moth", "Sweater", "Pigeon", "Thimble", "Toaster", "Umbrella", "Compass", "Button", "Parade", "Tugboat", "Waffle", "Turnip", "Satchel", "Beacon", "Stapler", "Pancake", "Mitten", "Walrus", "Radio", "Noodle", "Pretzel", "Teapot", "Bicycle", "Acorn", "Puffin", "Otter", "Badger", "Marmot", "Gazebo", "Kazoo", "Pinecone", "Saucer", "Trumpet", "Lobster", "Dumpling", "Bagel", "Sardine", "Tram", "Canoe", "Kite", "Windmill", "Hammock", "Parsnip", "Cactus", "Scone", "Locket", "Spindle", "Tortoise", "Zeppelin"];
 export const LONG_NAMES = {
 Heron: "Grey Heron", Reed: "River Reed", Marsh: "Salt Marsh", Sedge: "Tall Sedge", Rush: "Soft Rush",
 Tide: "Spring Tide", Shoal: "Silver Shoal", Kelp: "Giant Kelp", Gull: "Herring Gull", Brine: "Deep Brine",
