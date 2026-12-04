@@ -150,7 +150,9 @@ button.card, button.choice { align-items: stretch; }
 /* Lighter pages for every style. Jars, medallions and the six newer styles sit on bright, tinted grounds,
    and night trades near-black for a dusk indigo. */
 body[data-style="jars"], body[data-style="medals"], body[data-style="snow"], body[data-style="gumballs"],
-body[data-style="holo"], body[data-style="pixels"], body[data-style="aquarium"], body[data-style="topo"] {
+body[data-style="holo"], body[data-style="pixels"], body[data-style="aquarium"], body[data-style="topo"],
+body[data-style="ornaments"], body[data-style="lava"], body[data-style="kites"], body[data-style="boats"],
+body[data-style="garden"], body[data-style="hourglass"] {
   --text: var(--ink); --sub: #5B6075; --card: #FFFFFF; --on: var(--ink);
   --accent: var(--sunrise); --accent-text: var(--sunrise-ink); --water: var(--sky); --water-text: var(--sky-ink);
   --danger: #C8371D; color-scheme: light;
@@ -229,3 +231,62 @@ body.shaking .topo-ring { animation: topoPulse 0.9s ease-out; }
 .reports { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .reports li { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
 .sheet textarea#reportnote { min-height: 84px; }
+
+/* The second wave of styles (looks.js): ornaments, lava lamps, kites, paper boats, gardens and hourglasses. */
+body[data-style="ornaments"] { --bg: #FFF1EC; --line: #F6D5CB; }
+body[data-style="lava"] { --bg: #FFF2E8; --line: #F5D6C2; --accent: var(--bloom); --accent-text: #B0125A; }
+body[data-style="kites"] { --bg: #E9F7FF; --line: #C9E6F6; --accent: var(--sky); --accent-text: var(--sky-ink); }
+body[data-style="boats"] { --bg: #E7F8F8; --line: #C2E8E8; --accent: var(--sky); --accent-text: var(--sky-ink); }
+body[data-style="garden"] { --bg: #F2FBE8; --line: #D3EDC2; --accent: var(--meadow); --accent-text: var(--meadow-ink); }
+body[data-style="hourglass"] { --bg: #FFF6E6; --line: #F0DDB8; }
+html:has(body[data-style="ornaments"]) { background: #FFF1EC; }
+html:has(body[data-style="lava"]) { background: #FFF2E8; }
+html:has(body[data-style="kites"]) { background: #E9F7FF; }
+html:has(body[data-style="boats"]) { background: #E7F8F8; }
+html:has(body[data-style="garden"]) { background: #F2FBE8; }
+html:has(body[data-style="hourglass"]) { background: #FFF6E6; }
+.lk-glow { animation: lkGlow 2.8s ease-in-out infinite; }
+@keyframes lkGlow { 0%, 100% { opacity: 0.12; } 50% { opacity: 0.38; } }
+.lk-orn { transform: rotate(calc(var(--tx) * 6deg)); transform-origin: 50% 0%; transition: transform 0.5s ease-out; }
+.lk-swing { transform-box: view-box; transform-origin: 50px 0px; animation: orSwing 3.6s ease-in-out infinite; }
+@keyframes orSwing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+body.shaking .lk-swing { animation: orShake 1.3s ease-out 1; }
+@keyframes orShake { 0% { transform: rotate(0); } 15% { transform: rotate(18deg); } 35% { transform: rotate(-14deg); } 55% { transform: rotate(9deg); } 75% { transform: rotate(-4deg); } 100% { transform: rotate(0); } }
+.or-spark { transform-box: fill-box; transform-origin: center; animation: orSpark 2.4s ease-in-out infinite; }
+@keyframes orSpark { 0%, 100% { transform: scale(0.4); opacity: 0.2; } 50% { transform: scale(1); opacity: 1; } }
+.lv-tilt { transform: translateX(calc(var(--tx) * 6px)); transition: transform 0.6s ease-out; }
+.lv-blob { animation: lvRise 7s ease-in-out infinite; }
+@keyframes lvRise { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--rise)); } }
+body.shaking .lv-blob { animation: lvBurst 1.2s ease-out 1 !important; }
+@keyframes lvBurst { 0% { transform: translate(0, 0) scale(1); } 40% { transform: translate(var(--bx), calc(var(--rise) * 0.5)) scale(0.55); } 100% { transform: translate(0, 0) scale(1); } }
+.kt-tilt { transform-box: view-box; transform: rotate(calc(var(--tx) * 10deg)); transition: transform 0.5s ease-out; }
+.kt-fly { transform-box: view-box; animation: ktBob 3.4s ease-in-out infinite; }
+@keyframes ktBob { 0%, 100% { transform: translate(0, 0) rotate(-4deg); } 50% { transform: translate(2px, -3px) rotate(4deg); } }
+body.shaking .kt-fly { animation: ktLoop 1.2s ease-in-out 1; }
+@keyframes ktLoop { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+.kt-tail { transform-box: fill-box; transform-origin: 50% 0%; animation: ktTail 1.4s ease-in-out infinite; }
+@keyframes ktTail { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+.kt-cloud { animation: ktCloud 16s linear infinite; }
+.kt-cloud.b { animation-duration: 22s; }
+@keyframes ktCloud { from { transform: translateX(-30px); } to { transform: translateX(110px); } }
+.bt-tilt { transform-box: view-box; transform: rotate(calc(var(--tx) * 8deg)); transition: transform 0.5s ease-out; }
+.bt-rock { transform-box: view-box; animation: btRock 3s ease-in-out infinite; }
+@keyframes btRock { 0%, 100% { transform: rotate(-4deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-1.5px); } }
+body.shaking .bt-rock { animation: btBob 1.2s ease-out 1; }
+@keyframes btBob { 0% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-7px) rotate(-10deg); } 55% { transform: translateY(2px) rotate(8deg); } 100% { transform: translateY(0) rotate(0); } }
+.bt-wave { animation: aqWave 3s linear infinite; }
+.bt-drop, .gd-petal, .hg-puff { opacity: 0; }
+body.shaking .bt-drop { animation: btDrop 0.9s ease-out 1; }
+@keyframes btDrop { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--dx), -12px); } }
+.gd-sway { transform-box: view-box; transform-origin: 50px 68px; transform: skewX(calc(var(--tx) * -6deg)); transition: transform 0.5s ease-out; }
+.gd-leaves { transform-box: view-box; transform-origin: 50px 100px; animation: gdSway 4.2s ease-in-out infinite; }
+@keyframes gdSway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+.gd-flower { transform-box: fill-box; transform-origin: center; animation: gdBloom 2.6s ease-in-out infinite; }
+@keyframes gdBloom { 0%, 100% { transform: scale(0.85); } 50% { transform: scale(1.15); } }
+body.shaking .gd-petal { animation: gdPetal 1.6s ease-in 1; }
+@keyframes gdPetal { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 30px) rotate(160deg); } }
+.lk-hg { transform: rotate(calc(var(--tx) * 6deg)); transform-origin: 50% 50%; transition: transform 0.5s ease-out; }
+.hg-stream { animation: hgStream 0.8s linear infinite; }
+@keyframes hgStream { to { stroke-dashoffset: -10; } }
+body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
+@keyframes hgPuff { 0% { opacity: 0.9; transform: translate(0, 0) scale(0.6); } 100% { opacity: 0; transform: translate(var(--dx), -14px) scale(1.4); } }

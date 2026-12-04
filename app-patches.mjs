@@ -17,7 +17,7 @@ const keeperTag = () =>`],
   ["function vesselSVGStatic() {", `// The brand mark: two walkers joined by a dotted smile.
 const trailMark = () => '<svg class="trail-mark" width="240" height="50" viewBox="0 0 240 50" aria-hidden="true"><path d="M12 11 C 72 52, 168 52, 228 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 9"/><circle cx="12" cy="11" r="9" fill="#FF5A1F"/><circle cx="228" cy="11" r="9" fill="#3D8BFF"/></svg>';
 // Safari tints its toolbar with theme-color, so it follows the ground the page is showing.
-const THEME_COLORS = { plates: "#FFFFFF", stars: "#2E3984", jars: "#FFF3DC", medals: "#EAF3FF", snow: "#EAF5FF", gumballs: "#FFEFF6", holo: "#F3EFFF", pixels: "#EAFBF1", aquarium: "#E5F8FF", topo: "#FFF7D6" };
+const THEME_COLORS = { plates: "#FFFFFF", stars: "#2E3984", jars: "#FFF3DC", medals: "#EAF3FF", snow: "#EAF5FF", gumballs: "#FFEFF6", holo: "#F3EFFF", pixels: "#EAFBF1", aquarium: "#E5F8FF", topo: "#FFF7D6", ornaments: "#FFF1EC", lava: "#FFF2E8", kites: "#E9F7FF", boats: "#E7F8F8", garden: "#F2FBE8", hourglass: "#FFF6E6" };
 function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", document.querySelector(".trail-mark") ? "#FFD23F" : THEME_COLORS[look()] || "#FFFFFF");
