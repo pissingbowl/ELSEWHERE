@@ -6,8 +6,8 @@ const ACCT = "longwalk.acct";
 export const TERMS = "2026-12-04";
 // Sign-in with Apple, Google or Facebook, or a code sent by email. Each shows only once it is switched on in Supabase,
 // so the app reads that list from Supabase rather than from this file.
-// Email codes also need a mail service that can reach real inboxes (see docs/LAUNCH-CHECKLIST.md); until then they stay off.
-export const EMAIL_CODES = false;
+// Email codes also need a mail service that can reach real inboxes (see docs/EMAIL.md). On while that's set up.
+export const EMAIL_CODES = true;
 const SIGNIN = "elsewhere.signin";
 const sb = createClient(URL, KEY, {
 auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "longwalk.auth", flowType: "pkce" }
@@ -78,6 +78,32 @@ const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
 if (error) throw error;
 localStorage.setItem(SIGNIN, "email");
 }
+// Add a real email to an account kept on this phone: Supabase emails a code to the new address.
+export async function addEmail(email) {
+await session();
+const { error } = await sb.auth.updateUser({ email });
+if (error) throw error;
+}
+// The code from that email. The phone's own password sign-in now uses the new address, so keep it in step.
+export async function verifyAddedEmail(email, token) {
+const { error } = await sb.auth.verifyOtp({ email, token, type: "email_change" });
+if (error) throw error;
+const acct = account();
+if (acct) localStorage.setItem(ACCT, JSON.stringify({ ...acct, email }));
+}
+// The email this account can sign in with on another phone, or null for a phone-only account without one.
+export async function myEmail() {
+await session();
+const { data } = await sb.auth.getUser();
+const e = data && data.user && data.user.email;
+return e && !/@walkers\.elsewhere\.invalid$/.test(e) ? e : null;
+}
+export const notifySetting = () => rpc("notify_pair_setting");
+export const setNotifyPair = (on) => rpc("set_notify_pair", { on_notify: !!on });
+// Sends any queued "your Trailmate is here" email. Best effort: a pair never waits on it.
+function pokeMail() {
+sb.functions.invoke("notify", { body: {} }).catch(() => {});
+}
 // After a provider sends the walker back: exchange the one-time code for a session and tidy the address bar.
 // Returns null when the page wasn't a return from sign-in, or { ok, provider, error }.
 export async function finishRedirect() {
@@ -116,6 +142,7 @@ await rpc("ensure_walker", { terms: TERMS });
 // A name someone took while this walker was signing up: leave them unpaired and let them pick again.
 if (name && (await keepName(name)) === "taken") return "taken";
 await rpc("request_pair");
+pokeMail();
 }
 const keepName = (name) => setTrailName(name).then(() => null, (err) => (/trail name taken/.test((err && err.message) || "") ? "taken" : null));
 // Five names no walker has yet, offered before sign-in.
@@ -124,7 +151,7 @@ const { data, error } = await sb.rpc("trail_name_choices");
 if (error) throw error;
 return data || [];
 }
-export const requestPair = () => rpc("request_pair");
+export const requestPair = () => rpc("request_pair").then((r) => { pokeMail(); return r; });
 // The name the walker picked from five. Changes only between legs.
 export const setTrailName = (name) => rpc("set_trail_name", { name });
 // Start the walk for whoever is signed in: an account kept on this phone, or one signed in with a provider.

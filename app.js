@@ -1362,11 +1362,32 @@ return `<div class="card"><span class="mono accent">A LETTER ON THE ROAD</span><
 // Settings: how this walk signs in, and adding a sign-in to a walk kept on this phone.
 function accountBody() {
 const how = apiSync && apiSync.signedInWith ? apiSync.signedInWith() : "phone";
-if (how && how !== "phone") return `<p>You're signed in with ${PROVIDER_NAMES[how] || how}. Sign in the same way on any phone to pick up this walk.</p><button class="btn sm" data-act="signout">Sign out on this phone</button>`;
+if (ui.myEmail === undefined) { ui.myEmail = null; loadEmail(); }
+if (how && how !== "phone") return `<p>${how === "email" && ui.myEmail ? `You're signed in with ${esc(ui.myEmail)}. Ask for a code at that address on any phone to pick up this walk.` : `You're signed in with ${PROVIDER_NAMES[how] || how}. Sign in the same way on any phone to pick up this walk.`}</p>${notifyBody()}<button class="btn sm" data-act="signout">Sign out on this phone</button>`;
 if (ui.linked === undefined || ui.linked === null) { ui.linked = []; loadLinked(); }
 const have = ui.linked || [], can = (ui.providers || []).filter((p) => p !== "email" && !have.includes(p));
 return `<p>Your account lives on this phone, with no email or password to remember.${have.length ? ` You can also sign in with ${have.map((p) => PROVIDER_NAMES[p] || p).join(" or ")} on any phone to pick up this walk.` : " If you delete Elsewhere from your Home Screen or clear Safari's website data, this walk can't be recovered."}</p>
-${can.length ? `<p class="sub small">Add a sign-in to keep this walk if you lose or change phones.</p><div class="tools">${can.map((p) => `<button class="pill" data-act="linkprovider" data-id="${p}">Add ${PROVIDER_NAMES[p]}</button>`).join("")}</div>` : ""}`;
+${can.length ? `<p class="sub small">Add a sign-in to keep this walk if you lose or change phones.</p><div class="tools">${can.map((p) => `<button class="pill" data-act="linkprovider" data-id="${p}">Add ${PROVIDER_NAMES[p]}</button>`).join("")}</div>` : ""}
+${addEmailBody()}${notifyBody()}`;
+}
+// A phone-only account can add an email: a code goes to it, and from then on a code at that address finds this walk on any phone.
+function addEmailBody() {
+if (!(ui.providers || []).includes("email")) return "";
+if (ui.myEmail) return `<p class="sub small">You can also ask for a code at ${esc(ui.myEmail)} on any phone to pick up this walk.</p>`;
+const a = ui.addEmail || {};
+return a.sent ? `<label class="field"><span>The code we emailed to ${esc(a.address)}</span><input id="addemailcode" inputmode="numeric" autocomplete="one-time-code" maxlength="10" value="${esc(a.code || "")}"></label>
+<div class="tools"><button class="btn sm" data-act="addemailverify">Add this email</button><button class="link small" data-act="addemailagain">Use a different email</button></div>`
+: `<label class="field"><span>Add an email</span><input id="addemailaddr" type="email" inputmode="email" autocomplete="email" value="${esc(a.address || "")}"></label>
+<button class="btn sm" data-act="addemailsend">Email me a code</button>`;
+}
+// One email when a Trailmate arrives, only for an account with a real email, and only if the walker switches it on.
+function notifyBody() {
+if (!ui.myEmail) return "";
+return `<label class="switch"><input type="checkbox" id="notifypair" ${ui.notify ? "checked" : ""}><span>Email me once when a Trailmate arrives</span></label>
+<p class="sub small">One email to ${esc(ui.myEmail)} with their trail name, and nothing else. Elsewhere never emails your Trailmate or tells them your address.</p>`;
+}
+async function loadEmail() {
+try { const api = await API(); ui.myEmail = await api.myEmail(); ui.notify = ui.myEmail ? !!(await api.notifySetting().catch(() => false)) : false; softRender(); } catch (err) { ui.myEmail = null; }
 }
 async function loadLinked() { try { const api = await API(); ui.linked = await api.linked(); softRender(); } catch (err) { ui.linked = []; } }
 function viewSettings() {
@@ -1576,11 +1597,14 @@ const warn = document.getElementById("agewarn"); if (warn) warn.hidden = !(age !
 if (e.target.id === "lettertext") ui.draft = e.target.value;
 if (e.target.id === "emailaddr") ui.email = { ...(ui.email || {}), address: e.target.value.trim() };
 if (e.target.id === "emailcode") ui.email = { ...(ui.email || {}), code: e.target.value.replace(/\s/g, "") };
+if (e.target.id === "addemailaddr") ui.addEmail = { ...(ui.addEmail || {}), address: e.target.value.trim() };
+if (e.target.id === "addemailcode") ui.addEmail = { ...(ui.addEmail || {}), code: e.target.value.replace(/\s/g, "") };
 if (e.target.id === "legname") ui.legName = e.target.value;
 if (e.target.id === "reportnote" && ui.sheet) ui.sheet.note = e.target.value;
 });
 app.addEventListener("change", (e) => {
 if (e.target.id === "keeper") { S.keeper = e.target.checked; save(); render(); }
+if (e.target.id === "notifypair") { const on = e.target.checked; API().then((api) => api.setNotifyPair(on)).then(() => { ui.notify = on; toast(on ? "You'll get one email when a Trailmate arrives." : "No email when a Trailmate arrives."); }).catch(() => { ui.notify = !on; softRender(); toast("Elsewhere couldn't save that just now. Try again."); }); }
 if (e.target.id === "simsteps") { S.simSteps = e.target.checked; save(); }
 if (e.target.id === "leftbehind") { const w = S.walks[S.walks.length - 1]; if (w) { w.left = e.target.checked; save(); if (w.walkId && live()) API().then((api) => api.walkNowShare(w.walkId, w.left)).catch(() => toast("Elsewhere couldn't change that just now. Try again in a moment.")); if (w.left) toast("Your walk will keep someone company."); } }
 if (e.target.id === "mycity") { S.myCity = e.target.value; save(); render(); }
@@ -1616,6 +1640,20 @@ case "emailagain": ui.email = { address: (ui.email && ui.email.address) || "" };
 case "emailverify": {
 const e2 = ui.email || {};
 try { const api = await API(); await api.verifyEmailCode(e2.address, e2.code); ui.email = null; afterSignIn(); }
+catch (err) { toast("That code didn't work. Check it, or ask for a new one."); }
+break;
+}
+case "addemailsend": {
+const addr = (ui.addEmail && ui.addEmail.address) || "";
+if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(addr)) { toast("That email doesn't look right."); break; }
+try { const api = await API(); await api.addEmail(addr); ui.addEmail = { address: addr, sent: true }; softRender(); }
+catch (err) { toast(/already|registered|exists/i.test((err && err.message) || "") ? "That email already has a walk on Elsewhere." : "Elsewhere couldn't send a code just now. Wait a minute and try again."); }
+break;
+}
+case "addemailagain": ui.addEmail = { address: (ui.addEmail && ui.addEmail.address) || "" }; softRender(); break;
+case "addemailverify": {
+const a = ui.addEmail || {};
+try { const api = await API(); await api.verifyAddedEmail(a.address, a.code); ui.addEmail = null; ui.myEmail = a.address; ui.linked = null; toast(`Added. Ask for a code at ${a.address} on any phone to pick up this walk.`); softRender(); }
 catch (err) { toast("That code didn't work. Check it, or ask for a new one."); }
 break;
 }
