@@ -1473,7 +1473,7 @@ return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialo
 if (ui.sheet.id === "report") {
 const P = S.srv && (S.srv.pair || S.srv.last_pair);
 const tn = (S.srv && S.srv.pair && S.srv.pair.partner_name) || (S.srv && S.srv.last_pair && S.srv.last_pair.partner_name) || themName() || "your Trailmate";
-const reasons = [["name", "Their trail name"], ["nods", "Their nods or parting line"], ["underage", "I think they're under 18"], ["impersonation", "They're pretending to be someone"], ["other", "Something else"]];
+const reasons = [["underage", "I think they're under 18"], ["other", "Something else"]];
 const pick = ui.sheet.reason || "";
 return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-label="Report or block"><span class="mono accent">REPORT OR BLOCK</span>
 <h2 class="display sm">Something wrong with ${esc(tn)}?</h2>
