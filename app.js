@@ -602,15 +602,17 @@ function landingPhone() {
 const lpN = (mi) => (Math.round(mi * 10) / 10).toFixed(1).replace(/\.0$/, "");
 const pair = 27.1, next = journeyOf("kola"), daily = DAILY.find((d) => d.id === "d-golden-gate"), today = 1.2;
 const bar = (pct) => `<span class="lp-bar"><i class="both" style="width:${pct}%"></i></span>`;
-const tiles = ["everest", "challenger", "kola"].map((id) => { const v = journeyOf(id), p = fillOf(v, pair);
-return `<div class="lp-tile">${lpVessel(id, p, p < 1 ? "filling" : "")}<span class="lp-tname">${esc(v.name)}</span><span class="lp-mono">${p < 1 ? Math.floor(p * 100) + "%" : "FULL"}</span></div>`; }).join("")
-+ `<div class="lp-tile"><svg viewBox="0 0 100 100" width="52" height="52"><path d="${journeyOf("olympus").d}" fill="#1F2630" opacity="0.85"/></svg><span class="lp-tname">?</span><span class="lp-mono">NEXT</span></div>`;
+const lpTile = (id) => { const v = journeyOf(id), p = fillOf(v, pair);
+return `<div class="lp-tile">${lpVessel(id, p, p < 1 ? "filling" : "")}<span class="lp-tname">${esc(v.name)}</span><span class="lp-mono">${p < 1 ? Math.floor(p * 100) + "%" : "FULL"}</span></div>`; };
+// Two shelves, filled from the bottom up: the one filling now and the dark next on top.
+const tiles = lpTile("kola") + `<div class="lp-tile"><svg viewBox="0 0 100 100" width="52" height="52"><path d="${journeyOf("olympus").d}" fill="#1F2630" opacity="0.85"/></svg><span class="lp-tname">?</span><span class="lp-mono">NEXT</span></div>`;
+const below = lpTile("everest") + lpTile("challenger");
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
 <p class="lp-mono lp-head"><span>ELSEWHERE</span><span>DAY 12</span></p>
 <div><p class="lp-total">${lpN(pair)} mi</p><p class="lp-sub">walked together</p></div>
 <div class="lp-card"><p class="lp-mono lp-accent">NEXT ON THE ROAD</p><p class="lp-big">${lpN(next.end - pair)} mi until ${esc(next.phrase)}</p>${bar(Math.floor(fillOf(next, pair) * 100))}</div>
 <div class="lp-card"><p class="lp-mono lp-accent">TODAY'S CHECKPOINT</p><p class="lp-big">${lpN(daily.mi - today)} mi until ${esc(daily.phrase)}</p>${bar(Math.round((today / daily.mi) * 100))}<p class="lp-mono">${esc(daily.name.toUpperCase())} · ${lpN(daily.mi)} MI TODAY, TOGETHER</p></div>
-<p class="lp-mono">THE CABINET</p><div class="lp-tiles">${tiles}</div>
+<p class="lp-mono">THE CABINET</p><div class="lp-cabinet"><div class="lp-tiles lp-shelf">${tiles}</div><div class="lp-tiles lp-shelf">${below}</div></div>
 <div class="lp-postcard"><p class="lp-mono lp-accent">DAY 12 · POSTCARD</p><p class="lp-big">${esc(next.card[0])}</p><p class="lp-sub">${esc(firstSentence(next.card[1]))}</p></div>
 </div></aside>`;
 }
@@ -797,31 +799,17 @@ ${found.size || isAdmin() ? `<div class="section-head"><h2 class="display xs">Fo
 ${numbersGrid(T, full, found.size, tn)}
 </main>${tabs("cabinet")}`;
 }
-// The cabinet shelf: the vessels already full, the one filling now, and the next one, dark, a swipe away.
+// The cabinet fills from the bottom shelf up: the vessels already full, the one filling now on top,
+// and beside it the next one, dark, so what comes next stays a surprise.
 function shelf(T) {
 const cur = currentVessel(T.pair), ci = cur ? JOURNEY.indexOf(cur) : JOURNEY.length;
-const slides = JOURNEY.slice(0, Math.min(JOURNEY.length, ci + 2)).map((v, i) => {
-const p = fillOf(v, T.pair);
-const art = (pp) => look() === "plates" ? `<span class="plate-card big">${vesselSVG(v, pp, i, 200)}</span>` : vesselSVG(v, pp, i, 220);
-if (i > ci) return `<div class="slide next" data-i="${i}"><div class="big-vessel">${darkSVG(v, 200)}</div><p class="s-name">?</p><p class="mono sub">NEXT, ONCE ${esc(cur.name.toUpperCase())} IS FULL</p></div>`;
-const status = p >= 1 ? "FULL" : `${Math.floor(p * 100)}% · ${fmt(v.end - T.pair)} ${unit().toUpperCase()} TO GO`;
-return `<button class="slide${i === ci ? " cur" : ""}" data-i="${i}" data-act="vessel" data-id="${v.id}"><div class="big-vessel style-${look()}">${art(p)}</div><p class="s-name">${esc(v.name)}</p><p class="mono sub">${status}</p></button>`;
-});
-if (ui.shelfCur !== ci) { ui.shelfCur = ci; ui.shelfAt = null; } // a vessel just filled: open on the new one
-const at = ui.shelfAt == null ? Math.min(ci, slides.length - 1) : Math.min(ui.shelfAt, slides.length - 1);
-return `<div class="shelf" id="shelf" data-at="${at}">${slides.join("")}</div>
-<div class="shelf-dots" aria-hidden="true">${slides.map((_, i) => `<i class="${i === at ? "on" : ""}${i > ci ? " dark" : ""}"></i>`).join("")}</div>
-<p class="mono sub count">${fullCount(T.pair)} FULL${slides.length > 1 ? " · SWIPE TO SEE THE REST" : ""}</p>`;
-}
-function placeShelf() {
-const el = document.getElementById("shelf"); if (!el) return;
-const at = Number(el.dataset.at) || 0, slide = el.children[at];
-if (slide) el.scrollLeft = slide.offsetLeft - el.offsetLeft;
-el.addEventListener("scroll", () => {
-const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i === ui.shelfAt) return;
-ui.shelfAt = i; el.dataset.at = i;
-const dots = document.querySelectorAll(".shelf-dots i"); dots.forEach((d, k) => d.classList.toggle("on", k === i));
-}, { passive: true });
+const items = JOURNEY.slice(0, Math.min(JOURNEY.length, ci + 2)).map((v, i) => i > ci
+? `<div class="tile dark next" aria-label="The next vessel, still a surprise">${darkSVG(v, tileSize())}<span class="t-name">?</span><span class="t-status mono">NEXT</span></div>`
+: tile(v, fillOf(v, T.pair), i));
+const rows = [];
+for (let k = 0; k < items.length; k += 3) rows.push(items.slice(k, k + 3).join(""));
+return `<div class="cabinet">${rows.reverse().map((r) => `<div class="grid shelf-row style-${look()}">${r}</div>`).join("")}</div>
+<p class="mono sub count">${fullCount(T.pair)} FULL</p>`;
 }
 function dailyCard(T) {
 const d = todaysDaily(), got = !!S.daily.done, m = dailyMiles(T);
@@ -1514,7 +1502,6 @@ if (out === lastHTML) return;
 lastHTML = out;
 const y = window.scrollY;
 app.innerHTML = out;
-placeShelf();
 updateLive();
 updateWalkDOM();
 if (route.keepScroll) window.scrollTo(0, y);
