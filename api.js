@@ -24,8 +24,9 @@ export class SignedOut extends Error {}
 export class NeedsAge extends Error {}
 async function session() {
 const { data } = await sb.auth.getSession();
-if (data.session) return data.session;
 const acct = account();
+// A session for someone other than this phone's account (a switch between test walkers): sign in as the account.
+if (data.session && !(acct && data.session.user && data.session.user.email !== acct.email)) return data.session;
 if (!acct && localStorage.getItem(SIGNIN)) throw new SignedOut("signed out");
 if (!acct) throw new Gone("no account on this phone");
 const { data: d, error } = await sb.auth.signInWithPassword(acct);
@@ -202,3 +203,16 @@ export const walkNowRecorded = () => rpc("walk_now_recorded", { tz: zone() });
 export const walkNowEnd = (steps) => rpc("walk_now_end", { steps: steps == null ? null : Math.max(0, Math.round(steps)), tz: zone() });
 export const walkNowShare = (walk, share) => rpc("walk_now_share", { walk, share: !!share });
 export const walkNowStatus = () => rpc("walk_now_status");
+// Sandbox (admins only): test walkers that pair only with each other and never count toward everyone's totals.
+export async function sandboxWalker() {
+const s = await session();
+const res = await fetch(`${URL}/functions/v1/sandbox-walker`, {
+method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${s.access_token}` }, body: "{}"
+});
+if (res.status === 429) throw new Error("full");
+if (!res.ok) throw new Error("sandbox failed");
+return res.json();
+}
+export const sandboxWalkers = () => rpc("sandbox_walkers");
+export const sandboxPassDays = (days) => rpc("sandbox_pass_days", { days });
+export const sandboxClear = () => rpc("sandbox_clear");

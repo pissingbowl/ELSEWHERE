@@ -1,4 +1,5 @@
 import { VESSELS, WAYPOINTS, HIDDEN, DAILY, DAILY_GLYPHS, FAMILIES, NAME_FIRST, NAME_SECOND, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
+import * as SANDBOX from "./sandbox.js";
 // The pair fills one vessel at a time, in order: each starts empty once the one before it is full.
 // The longest vessels wait for the whole collective's totals and aren't on a pair's road.
 const PAIR_MAX_MI = 500;
@@ -37,6 +38,15 @@ const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 const nightNow = () => S.dayNight === "night" || (S.dayNight !== "day" && darkQuery.matches);
 const look = () => (S.style !== "daynight" && S.keeper && KEEPER_STYLES.includes(S.style) ? S.style : nightNow() ? "stars" : "plates");
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
+// The admin is acting as a test walker. A new one starts walking at once, as if they had just joined,
+// and never sees the welcome screen (which could start a real walk).
+const testWalker = SANDBOX.current();
+if (testWalker && !S.onboarded) {
+S = { ...freshState(), onboarded: true, live: true, admin: true, view: "free", keeper: false };
+S.walk = { live: true, startedAt: Date.now(), dayOffset: 0, inherited: 0, family: 0, you: testWalker.name, them: null, history: [], status: "waiting" };
+save();
+}
+if (testWalker) S.admin = true;
 let route = { name: S.onboarded ? "cabinet" : "welcome" };
 let ui = { sheet: null, draft: "", onboard: { birth: "", height: "", pick: null }, joining: false, pendingAdmin: null };
 const LIVE = true;
@@ -290,6 +300,7 @@ if (err instanceof api.NeedsAge) { ui.onboard.signedIn = true; go("age"); }
 else { go("signin"); toast("You've been signed out. Sign in again to pick up your walk."); }
 return;
 }
+if (api && err instanceof api.Gone && testWalker) { SANDBOX.goHome(true); return; }
 if (api && err instanceof api.Gone) { api.forget(); S = freshState(); save(); go("welcome"); toast("This phone's walk is no longer on Elsewhere. You can start a new one."); syncing = false; return; }
 S.offline = true;
 }
@@ -328,7 +339,7 @@ if (L && L.by_me) { w.status = "finished"; return; }
 if (L) {
 w.lastName = L.partner_name;
 w.parting = L.parting != null ? PARTING_LINES[L.parting] || null : null;
-const a = w.after && w.after.end === L.ended_at ? w.after : null;
+const a = w.after && w.after.end && Date.parse(w.after.end) === Date.parse(L.ended_at) ? w.after : null;
 if (!a) w.status = "handoff";
 else if (a.choice === "hold" && now() < a.until) { w.status = "holding"; w.holdUntil = a.until; }
 else if (a.choice === "hold") { w.after = null; w.status = "handoff"; }
@@ -1429,6 +1440,28 @@ const why = { name: "Their trail name", nods: "Their nods or parting line", unde
 return `<ul class="reports">${r.map((x) => `<li><p><b>${esc(x.reported_name || "A walker")}</b>, ${esc(why[x.reason] || x.reason)}, ${esc(new Date(x.created_at).toLocaleDateString())}${x.reported_still_here ? (x.reports_against_them > 1 ? `, ${x.reports_against_them} reports in all` : "") : " (account deleted)"}</p>${x.note ? `<p class="sub small">${esc(x.note)}</p>` : ""}
 <div class="tools"><button class="btn sm" data-act="closereport" data-id="${esc(x.id)}" data-out="actioned">Acted on it</button><button class="btn sm" data-act="closereport" data-id="${esc(x.id)}" data-out="dismissed">Dismiss</button></div></li>`).join("")}</ul>`;
 }
+// God mode: test walkers on the real server. They pair only with each other and never count toward everyone's totals.
+function sandboxHTML() {
+const list = ui.sandbox, mine = new Map(SANDBOX.profiles().map((p) => [p.id, p]));
+const row = (x) => {
+const status = x.partner ? `walking with ${esc(x.partner)}` : x.waiting ? "waiting for a Trailmate" : "between legs";
+const here = testWalker && testWalker.id === x.id;
+return `<li><p><b>${esc(x.name)}</b>${here ? " (you, now)" : ""}, ${status}, ${fmt(Number(x.miles) || 0, 1)} ${unit()}${x.resting ? ", resting" : ""}</p>
+${here ? "" : mine.has(x.id) ? `<div class="tools"><button class="btn sm" data-act="sbbecome" data-id="${esc(x.id)}">Be ${esc(x.name)}</button></div>` : `<p class="sub small">Made on another phone.</p>`}</li>`;
+};
+return `<span class="mono sub">SANDBOX · TEST WALKERS</span>
+<p class="sub small">Test walkers are real accounts on the real server. They pair, nod and finish legs exactly like anyone, but only with each other, and they never count toward everyone's totals.${testWalker ? ` You're ${esc(testWalker.name)} right now.` : ""}</p>
+${!list ? `<button class="btn sm" data-act="sbload">Show test walkers</button>` : !list.length ? `<p class="sub small">No test walkers yet.</p>` : `<ul class="reports">${list.map(row).join("")}</ul>`}
+<div class="tools"><button class="btn sm" data-act="sbmake" ${ui.sbBusy ? "disabled" : ""}>Make a test walker</button>${testWalker ? `<button class="btn sm" data-act="sbhome">Back to my own walk</button>` : ""}</div>
+<span class="mono sub">TIME, FOR TEST WALKERS ONLY</span>
+<div class="tools"><button class="btn sm" data-act="sbdays" data-n="1" ${ui.sbBusy ? "disabled" : ""}>A day passes</button><button class="btn sm" data-act="sbdays" data-n="7" ${ui.sbBusy ? "disabled" : ""}>A week passes</button></div>
+<p class="sub small">Every test walker's days move back together, so today's steps become yesterday's and a new day starts. Real walkers are never touched.</p>
+${testWalker ? "" : `<button class="btn sm danger" data-act="sbclear" ${ui.sbBusy ? "disabled" : ""}>Delete every test walker</button>`}`;
+}
+async function loadSandbox() {
+try { const api = await API(); ui.sandbox = await api.sandboxWalkers() || []; SANDBOX.keepOnly(ui.sandbox.map((x) => x.id)); } catch (err) { toast("Couldn't load test walkers."); }
+softRender();
+}
 function adminCard() {
 return `<div class="card admin"><span class="mono accent">ADMIN</span>
 <p>Choose whose eyes you're looking through. Admin sees everything, Keeper sees a paying walker's app, and Free shows every place the app asks someone to become a Keeper.</p>
@@ -1438,8 +1471,9 @@ ${isAdmin() ? `${live() ? "" : `<span class="mono sub">MOVE THE PAIR TO</span><d
 ${WALK_NOW ? `<span class="mono sub">WALK NOW PAIRS YOU WITH</span><div class="chips">${[["", "Whoever's out"], ["elsewhere", "Your Trailmate"], ["stranger", "A stranger"], ["recorded", "A recorded walk"]].map(([k, label]) => `<button class="pill${(S.walkPreview || "") === k ? " solid" : ""}" data-act="walkprev" data-id="${k}">${label}</button>`).join("")}</div>
 <label class="switch"><input type="checkbox" id="simsteps" ${S.simSteps ? "checked" : ""}><span>Simulate my steps on walks, even on a phone</span></label>` : ""}
 <p class="sub small">In Admin view Postcards lists every one and the dark vessels show their names.</p>` : ""}
-${isAdmin() && live() ? `<span class="mono sub">REPORTS FROM WALKERS</span>${adminReportsHTML()}${adminLegsHTML()}` : ""}
-<button class="link small" data-act="lockadmin">Turn off admin on this phone</button></div>`;
+${isAdmin() && live() && !testWalker ? `<span class="mono sub">REPORTS FROM WALKERS</span>${adminReportsHTML()}${adminLegsHTML()}` : ""}
+${live() ? sandboxHTML() : ""}
+${testWalker ? "" : `<button class="link small" data-act="lockadmin">Turn off admin on this phone</button>`}</div>`;
 }
 function sheet() {
 if (!ui.sheet) return "";
@@ -1530,7 +1564,8 @@ default: html = viewCabinet();
 }
 html += revealCard();
 }
-const pill = S.admin && S.onboarded && !["walk", "walkdone"].includes(route.name) ? `<button class="viewpill" data-act="cycleview" aria-label="Switch view">VIEWING AS <b>${S.view.toUpperCase()}</b></button>` : "";
+const pill = testWalker && !["walk", "walkdone"].includes(route.name) ? `<button class="viewpill" data-act="go" data-to="settings" aria-label="Test walker tools">TEST WALKER <b>${esc(testWalker.name.toUpperCase())}</b></button>`
+: S.admin && S.onboarded && !["walk", "walkdone"].includes(route.name) ? `<button class="viewpill" data-act="cycleview" aria-label="Switch view">VIEWING AS <b>${S.view.toUpperCase()}</b></button>` : "";
 const out = html + pill + sheet();
 if (out === lastHTML) return;
 lastHTML = out;
@@ -1636,6 +1671,7 @@ try { sure = window.confirm("Delete your account? Your walk, your miles and your
 if (!sure) break;
 try {
 const api = await API(); await api.deleteAccount();
+if (testWalker) { SANDBOX.goHome(true); break; }
 S = freshState(); save(); ui = { sheet: null, draft: "", onboard: { birth: "", height: "", pick: null }, joining: false, pendingAdmin: null };
 go("welcome"); toast("Your account is deleted.");
 } catch (err) { toast("Elsewhere couldn't delete your account just now. Try again when you have a signal."); }
@@ -1762,6 +1798,38 @@ if (note === null) break;
 try { const api = await API(); await api.adminReconnect(leg.id, note); ui.legs = ui.legs.filter((x) => x !== leg); toast(`${leg.a_name} and ${leg.b_name} are walking together again.`); }
 catch (err) { toast(`Couldn't reconnect: ${(err && err.message) || "try again"}.`); }
 softRender(); break;
+}
+case "sbload": loadSandbox(); break;
+case "sbbecome": SANDBOX.become(id); break;
+case "sbhome": SANDBOX.goHome(); break;
+case "sbmake": {
+if (ui.sbBusy) break;
+ui.sbBusy = true; softRender();
+try {
+const api = await API(); const p = await api.sandboxWalker();
+SANDBOX.add(p); toast(`${p.name} is ready. Tap Be ${p.name} to walk as them.`);
+} catch (err) { toast(err && err.message === "full" ? "That's the most test walkers at once. Delete them to start fresh." : "Couldn't make a test walker."); }
+ui.sbBusy = false; await loadSandbox(); break;
+}
+case "sbdays": {
+if (ui.sbBusy) break;
+const n = Number(b.dataset.n) || 1;
+ui.sbBusy = true; softRender();
+try {
+const api = await API(); await api.sandboxPassDays(n);
+if (testWalker) { SANDBOX.shiftWalk(S, n); save(); }
+SANDBOX.shiftStored(n);
+toast(n === 1 ? "A day passed for every test walker." : `${n} days passed for every test walker.`);
+} catch (err) { toast("Couldn't move time just now."); }
+ui.sbBusy = false; if (testWalker) await refresh(); await loadSandbox(); break;
+}
+case "sbclear": {
+let sure = false;
+try { sure = window.confirm("Delete every test walker? Their walks end and their accounts are erased. Real walkers aren't touched."); } catch (err) { sure = false; }
+if (!sure || ui.sbBusy) break;
+ui.sbBusy = true; softRender();
+try { const api = await API(); const n = await api.sandboxClear(); SANDBOX.forgetAll(); toast(`Deleted ${n} test walker${n === 1 ? "" : "s"}.`); } catch (err) { toast("Couldn't delete the test walkers."); }
+ui.sbBusy = false; await loadSandbox(); break;
 }
 case "lockadmin": S.admin = false; setView("free"); toast("Admin is off on this phone."); render(); break;
 case "jump": { const T = totals(), need = Number(b.dataset.mi) - T.pair; if (need > 0) logMiles(need); save(); toast(need > 0 ? `Added ${fmt(need)} ${unit()} to your walking.` : "The pair is already past that."); render(); break; }
