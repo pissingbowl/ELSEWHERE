@@ -346,17 +346,11 @@ body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
   .lp-postcard { opacity: 1; }
 }
 
-/* The cabinet shelf: one vessel at a time, swiped sideways. The next one waits dark. */
-.shelf { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 4px 0 0; }
-.shelf::-webkit-scrollbar { display: none; }
-.shelf .slide { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 4px; background: none; border: 0; color: inherit; font: inherit; text-align: center; cursor: pointer; }
-.shelf .slide.next { cursor: default; }
-.shelf .slide .big-vessel { padding: 4px 0; }
-.shelf .slide.next .big-vessel svg { width: 200px; height: 200px; opacity: 0.85; }
-.shelf .s-name { font-family: var(--serif); font-weight: 800; font-size: 20px; letter-spacing: -0.02em; margin: 0; }
-.shelf-dots { display: flex; justify-content: center; gap: 6px; margin: 2px 0 4px; }
-.shelf-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
-.shelf-dots i.on { background: var(--accent); }
-.shelf-dots i.dark { background: var(--sub); }
-.shelf-dots i.dark.on { background: var(--text); }
+/* The cabinet fills from the bottom shelf up; each row sits on a shelf line. */
+.cabinet { display: flex; flex-direction: column; gap: 14px; margin: 4px 0 0; }
+.cabinet .shelf-row { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.cabinet .tile.next { cursor: default; }
+.lp-cabinet { display: flex; flex-direction: column; gap: 4px; }
+.lp-cabinet svg { width: 44px; height: 44px; }
+.lp-shelf { padding-bottom: 4px; border-bottom: 1px solid #C9CDD3; }
 .count { text-align: center; }
