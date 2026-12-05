@@ -350,7 +350,9 @@ body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
 .cabinet { display: flex; flex-direction: column; gap: 14px; margin: 4px 0 0; }
 .cabinet .shelf-row { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .cabinet .tile.next { cursor: default; }
-.lp-cabinet { display: flex; flex-direction: column; gap: 4px; }
-.lp-cabinet svg { width: 44px; height: 44px; }
-.lp-shelf { padding-bottom: 4px; border-bottom: 1px solid #C9CDD3; }
+.lp-cabinet { display: flex; flex-direction: column; gap: 3px; margin-top: -4px; }
+.lp-cabinet .lp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lp-cabinet svg { width: 34px; height: 34px; }
+.lp-cabinet .lp-tname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lp-shelf { padding-bottom: 3px; border-bottom: 1px solid #C9CDD3; }
 .count { text-align: center; }
