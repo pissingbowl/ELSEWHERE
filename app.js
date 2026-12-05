@@ -1257,7 +1257,6 @@ ${alone() ? "" : `<div><span class="big">${mirror}</span><span class="sub">mirro
 <div><span class="big">${foundCount}</span><span class="sub">hidden vessels found</span></div></div>
 <div class="card"><span class="mono water">REST</span><p>${S.resting ? `You're resting. ${esc(tn || "Your Trailmate")} sees that you're resting and nothing else. Come back whenever you're ready.` : `Sick, sore or just tired? Mark yourself resting. ${esc(tn || "Your Trailmate")} sees that you're resting, nothing drains, and there are no streaks to lose.`}</p>
 <button class="btn" data-act="rest">${S.resting ? "I'm walking again" : "Rest for a while"}</button></div>
-<div class="card"><span class="mono sub">RELAY SLOT ${keeperTag()}</span><p>Keepers can carry the next leg of one other walk alongside their own, and their miles count fully toward both. The slot opens in a coming update.</p></div>
 ${tn ? `<button class="link small finish-link" data-act="sheet" data-id="finish">Finish your leg of the walk</button>` : ""}
 </main>${tabs("together")}`;
 }
@@ -1486,7 +1485,7 @@ ${P ? `<p>Reporting ends your leg with ${esc(tn)} right away, and Elsewhere neve
 }
 if (ui.sheet.id === "keeper") {
 return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-label="Keeper"><span class="mono accent">KEEPER</span><h2 class="display sm">Everything, for the whole year.</h2>
-<p>Every Keeper style for your cabinet, full postcards, a permanent postcard collection, seasonal journeys, unlimited friends, walk to each other, walk home, pioneer walks, night sounds and a relay slot.</p>
+<p>Every Keeper style for your cabinet, full postcards, a permanent postcard collection, seasonal journeys, unlimited friends, walk to each other, walk home, pioneer walks and night sounds.</p>
 <p class="sub">${PRICES.monthly} · ${PRICES.yearly} · ${PRICES.lifetime}</p><button class="btn primary" data-act="keeperon">Turn on Keeper (preview)</button><button class="btn" data-act="close">Not now</button></div>`;
 }
 if (ui.sheet.id === "letter") {
