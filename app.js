@@ -1473,14 +1473,11 @@ return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialo
 if (ui.sheet.id === "report") {
 const P = S.srv && (S.srv.pair || S.srv.last_pair);
 const tn = (S.srv && S.srv.pair && S.srv.pair.partner_name) || (S.srv && S.srv.last_pair && S.srv.last_pair.partner_name) || themName() || "your Trailmate";
-const reasons = [["name", "Their trail name"], ["nods", "Their nods or parting line"], ["underage", "I think they're under 18"], ["impersonation", "They're pretending to be someone"], ["other", "Something else"]];
-const pick = ui.sheet.reason || "";
-return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-label="Report or block"><span class="mono accent">REPORT OR BLOCK</span>
-<h2 class="display sm">Something wrong with ${esc(tn)}?</h2>
-${P ? `<p>Reporting ends your leg with ${esc(tn)} right away, and Elsewhere never pairs the two of you again. ${esc(tn)} isn't told who reported them. Someone at Elsewhere reads every report.</p>
-<span class="mono sub">WHAT'S WRONG</span><div class="chips">${reasons.map(([k, l]) => `<button class="pill${pick === k ? " solid" : ""}" data-act="reportreason" data-id="${k}">${l}</button>`).join("")}</div>
-<label class="field"><span>Anything to add (optional)</span><textarea id="reportnote" rows="3" maxlength="500">${esc(ui.sheet.note || "")}</textarea></label>
-<button class="btn primary" data-act="sendreport" ${pick && !ui.sheet.sending ? "" : "disabled"}>${ui.sheet.sending ? "Sending…" : "Report and end this leg"}</button>` : `<p>You don't have a Trailmate to report right now.</p>`}
+return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-label="Block this Trailmate"><span class="mono accent">BLOCK</span>
+<h2 class="display sm">Block ${esc(tn)}?</h2>
+${P ? `<p>Blocking ends your leg with ${esc(tn)} right away, and Elsewhere never pairs the two of you again. ${esc(tn)} isn't told.</p>
+<label class="field"><span>Anything Elsewhere should know (optional)</span><textarea id="reportnote" rows="3" maxlength="500">${esc(ui.sheet.note || "")}</textarea></label>
+<button class="btn primary" data-act="sendreport" ${ui.sheet.sending ? "disabled" : ""}>${ui.sheet.sending ? "Blocking…" : "Block and end this leg"}</button>` : `<p>You don't have a Trailmate to block right now.</p>`}
 <button class="btn" data-act="close">Cancel</button></div>`;
 }
 if (ui.sheet.id === "keeper") {
@@ -1715,16 +1712,16 @@ S.log = []; S.health = {}; S.resting = false; startFresh(); save(); go("cabinet"
 case "view": setView(id); route.keepScroll = true; render(); route.keepScroll = false; break;
 case "cycleview": { const v = VIEWS[(VIEWS.indexOf(S.view) + 1) % VIEWS.length]; setView(v); toast(v === "admin" ? "Viewing as admin: everything is open." : v === "keeper" ? "Viewing as a Keeper." : "Viewing as a free walker. Keeper prompts are showing."); route.keepScroll = true; render(); route.keepScroll = false; break; }
 case "admin": { const el = document.getElementById("admincode"); await tryAdmin(el ? el.value : ""); break; }
-case "reportreason": ui.sheet.reason = id; route.keepScroll = true; render(); route.keepScroll = false; break;
 case "sendreport": {
-if (!ui.sheet || !ui.sheet.reason || ui.sheet.sending) break;
+if (!ui.sheet || ui.sheet.sending) break;
+const tn0 = (S.srv && ((S.srv.pair && S.srv.pair.partner_name) || (S.srv.last_pair && S.srv.last_pair.partner_name))) || themName() || "them";
 ui.sheet.sending = true; route.keepScroll = true; render(); route.keepScroll = false;
-try { const api = await API(); await api.reportTrailmate(ui.sheet.reason, (ui.sheet.note || "").trim().slice(0, 500)); }
-catch (err) { if (ui.sheet) ui.sheet.sending = false; { const m = String((err && err.message) || ""); toast(m.includes("too many") ? "You've sent a lot of reports today. Try again tomorrow." : m.includes("no trailmate") ? "That leg ended more than a week ago, so it can't be reported here." : "Elsewhere couldn't send that. Try again in a moment."); } route.keepScroll = true; render(); route.keepScroll = false; break; }
+try { const api = await API(); await api.reportTrailmate("other", (ui.sheet.note || "").trim().slice(0, 500)); }
+catch (err) { if (ui.sheet) ui.sheet.sending = false; { const m = String((err && err.message) || ""); toast(m.includes("too many") ? "You've blocked a lot of Trailmates today. Try again tomorrow." : m.includes("no trailmate") ? "That leg ended more than a week ago, so Elsewhere can't block it from here. Write to support instead." : "Elsewhere couldn't send that. Try again in a moment."); } route.keepScroll = true; render(); route.keepScroll = false; break; }
 const wasActive = S.walk && S.walk.status === "active";
 ui.sheet = null;
 if (wasActive) { S.walk.status = "finished"; S.walk.them = null; save(); go("finished"); } else render();
-toast("Thank you. Your report is in, and you won't be paired again."); refresh(); break;
+toast(`Blocked. You won't be paired with ${tn0} again.`); refresh(); break;
 }
 case "mydata": {
 if (ui.exporting) break;
