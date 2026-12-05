@@ -8,7 +8,7 @@ export const DOMAIN = "elsewhere-seven-zeta.vercel.app";
 
 // Where walkers write for help, on the real domain, for example "help@yourdomain.com".
 // Left empty, the legal pages show "contact email to be added" and the app shows no help address.
-export const SUPPORT_EMAIL = "";
+export const SUPPORT_EMAIL = "charlie@charliehilbrantfilms.com";
 
 // The company's legal name as registered, for example "Liminal Oddities LLC".
 // Left empty, the legal pages show "legal entity name".
