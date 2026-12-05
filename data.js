@@ -2,7 +2,7 @@ export const VESSELS = [
 { id: "eiffel", name: "Eiffel Tower", mi: 0.205, dir: "up", b: [4, 94], kind: "l",
 label: "1,083 ft", labelKm: "330 m",
 d: "M48.5 4H51.5L53 18L56 40L62 62L74 94H62Q56 78 50 76Q44 78 38 94H26L38 62L44 40L47 18Z M38 60H62V64H38Z M43 38H57V41H43Z",
-phrase: "you top the Eiffel Tower", blurb: "The first vessel always fills inside the first hour.",
+phrase: "you top the Eiffel Tower", blurb: "It was the tallest structure in the world for 41 years.",
 card: ["You topped the Eiffel Tower.", "It was built for the 1889 World's Fair and was only meant to stand for twenty years. It proved useful as a radio tower, so Paris kept it."] },
 { id: "burj", name: "Burj Khalifa", mi: 0.514, dir: "up", b: [3, 97], kind: "l",
 label: "2,717 ft", labelKm: "828 m",

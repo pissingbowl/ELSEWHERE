@@ -145,13 +145,18 @@ const out = {};
 for (const e of S.log) out[e.day] = (out[e.day] || 0) + e.mi;
 for (const k in S.health) out[k] = (out[k] || 0) + S.health[k];
 if (live() && S.walk) {
-const start = dayKey(S.walk.startedAt);
+const P = S.srv && S.srv.pair;
+if (!countsSolo() && !P) return {}; // waiting for a Trailmate before any miles count
+const start = countsSolo() || !P.started_at ? dayKey(S.walk.startedAt) : dayKey(Date.parse(P.started_at));
 for (const k of Object.keys(out)) if (k < start) delete out[k];
 const srv = (S.srv && S.srv.my_days) || {};
 for (const k in srv) if (k >= start) out[k] = Math.max(out[k] || 0, Number(srv[k]) || 0);
 }
 return out;
 }
+// Whether miles walked before pairing count. The server's setting wins once it carries one.
+function countsSolo() { const W = S.srv && S.srv.walker; return W && typeof W.count_solo === "boolean" ? W.count_solo : !(S.walk && S.walk.waitForPair); }
+const firstPostcardSteps = (mi) => Math.max(10, Math.round(stepsFor(mi) / 10) * 10);
 const sum =(o) => Object.values(o).reduce((a, b) => a + b, 0);
 function totals() {
 const you = yourByDay(), them = theirByDay();
@@ -743,7 +748,7 @@ function viewStart() {
 const pick = ui.onboard.pick;
 return `<main class="page onboard"><button class="back" data-act="go" data-to="age">${icon("back", 18)}Back</button>
 <h1 class="display sm">How do you want to start?</h1>
-<button class="choice${pick === "fresh" ? " on" : ""}" data-act="ob-pick" data-id="fresh"><span class="c-title">Start from zero</span><span class="c-sub">A new Trailmate, and both of you at mile zero. The Eiffel Tower fills inside your first hour.</span></button>
+<button class="choice${pick === "fresh" ? " on" : ""}" data-act="ob-pick" data-id="fresh"><span class="c-title">Start from zero</span><span class="c-sub">A new Trailmate, and both of you at mile zero. Your first postcard is about ${fmtSteps(firstPostcardSteps(JOURNEY[0].mi))} steps away, together.</span></button>
 <p class="mono sub2">OR PICK UP THE NEXT LEG OF A WALK ALREADY UNDERWAY</p>
 ${RELAY_OFFERS.map((o) => { const next = nextTarget(o.miles); return `<button class="choice${pick === o.id ? " on" : ""}" data-act="ob-pick" data-id="${o.id}">
 <span class="c-row mono"><span>DAY ${o.day} · ${fmt(o.miles, 0)} ${unit().toUpperCase()}</span><span>${fullCount(o.miles)} FULL</span></span>
@@ -763,6 +768,7 @@ const targets = [{ mi: v.end, phrase: v.phrase, blurb: v.blurb }]
 const ahead = targets.filter((t) => t.mi > T.pair).sort((a, b) => a.mi - b.mi);
 const prev = targets.filter((t) => t.mi <= T.pair).reduce((x, t) => Math.max(x, t.mi), v.start);
 const t = ahead[0];
+if (v === JOURNEY[0] && t.mi === v.end) t.blurb = `Your first postcard is about ${fmtSteps(firstPostcardSteps(t.mi - T.pair))} steps away, together.`;
 return { ...t, id: v.id, foot: v.name, rem: t.mi - T.pair, pct: Math.max(0, Math.min(100, ((T.pair - prev) / (t.mi - prev)) * 100)), then: ahead[1] ? ahead[1].name || "the finish" : "" };
 }
 function viewCabinet() {
@@ -777,8 +783,9 @@ const banner = w.status === "handoff" ? `<button class="card banner" data-act="g
 return `<main class="page">
 <header class="top"><span class="mono">ELSEWHERE</span><span class="mono">DAY ${dayNumber()}</span><button class="iconbtn" data-act="go" data-to="settings" aria-label="Settings">${icon("gear", 20)}</button></header>
 <div class="names"><p class="mono sub">${tn ? "YOU &amp; YOUR TRAILMATE" : "YOUR TRAIL NAME IS"}</p><h1 class="display">${esc(youName())}${tn ? ` &amp; ${esc(tn)}` : ""}</h1>
-<p class="sub">${waiting ? "Finding your Trailmate. Your miles already count." : `${fmt(T.pair)} ${unit()} walked together`}</p></div>
+<p class="sub">${waiting ? (countsSolo() ? "Finding your Trailmate. Your miles are already counting." : "Finding your Trailmate. Your miles start counting once you're paired.") : `${fmt(T.pair)} ${unit()} walked together`}</p></div>
 ${banner}
+${waiting && live() ? soloChoice() : ""}
 ${intro()}
 ${hero ? `<button class="card hero" data-act="vessel" data-id="${hero.id}"><span class="mono accent">NEXT ON THE ROAD</span>
 <span class="hero-title">${fmt(hero.rem)} ${unit()} until ${esc(hero.phrase)}</span><span class="hero-blurb">${esc(hero.blurb)}</span>
@@ -798,6 +805,13 @@ ${found.size || isAdmin() ? `<div class="section-head"><h2 class="display xs">Fo
 <div class="section-head"><h2 class="display xs">By the numbers</h2></div>
 ${numbersGrid(T, full, found.size, tn)}
 </main>${tabs("cabinet")}`;
+}
+// While a walker waits for a Trailmate they choose whether their miles count yet.
+function soloChoice() {
+const solo = countsSolo();
+return `<div class="card solo-choice"><span class="mono accent">WHILE YOU WAIT</span><p class="sub small">Your Trailmate is on the way. You can start filling the cabinet now or keep it at mile zero until you're paired.</p>
+<button class="choice${solo ? " on" : ""}" data-act="solo" data-on="1"><span class="c-title">Walk on my own for now</span><span class="c-sub">Your miles start filling the cabinet today and come with you into your walk together.</span></button>
+<button class="choice${solo ? "" : " on"}" data-act="solo" data-on="0"><span class="c-title">Wait for my Trailmate</span><span class="c-sub">The cabinet stays at mile zero, and the two of you start it together once you're paired.</span></button></div>`;
 }
 // The cabinet fills from the bottom shelf up: the vessels already full, the one filling now on top,
 // and beside it the next one, dark, so what comes next stays a surprise.
@@ -1646,6 +1660,11 @@ toast(l ? (S.seen[l.id] ? `Walking in ${l.city}. You already have its postcard.`
 softRender(); break;
 }
 case "clearhere": S.here = null; save(); toast("Cleared. Your miles count the same everywhere."); softRender(); break;
+case "solo": {
+const on = b.dataset.on === "1"; S.walk.waitForPair = !on;
+const W = S.srv && S.srv.walker; if (W && typeof W.count_solo === "boolean") { W.count_solo = on; API().then((api) => api.setCountSolo(on)).catch(() => {}); }
+save(); toast(on ? "Your miles count from today." : "Your miles start counting once you're paired."); softRender(); break;
+}
 case "add": logMiles(parseFloat(b.dataset.mi) / (S.units === "km" ? KM : 1)); save(); toast(`Added ${b.dataset.mi} ${unit()}.`); render(); break;
 case "addsteps": { const n = Number(b.dataset.n); logMiles(milesFor(n)); save(); toast(`Added ${fmtSteps(n)} steps, ${fmt(milesFor(n), 2)} ${unit()} at your stride.`); render(); break; }
 case "simday": simulateDay(); tick(); save(); toast("A day passed."); render(); break;

@@ -147,6 +147,7 @@ export const totals = () => rpc("community_totals");
 export const sendNod = () => rpc("send_nod", { tz: zone() });
 export const logMiles = (day, miles) => rpc("log_miles", { walk_day: day, total_miles: Math.round(miles * 100) / 100 });
 export const setResting = (on) => rpc("set_resting", { on_rest: !!on });
+export const setCountSolo = (on) => rpc("set_count_solo", { on: !!on });
 export const leaveQueue = () => rpc("leave_queue");
 export const finishLeg = (line) => rpc("finish_leg", { line: line == null ? null : line });
 export const startNewWalk = () => rpc("start_new_walk");
