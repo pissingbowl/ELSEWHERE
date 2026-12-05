@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { applyAppPatches } from "./app-patches.mjs";
 import { ENTITY, SUPPORT_EMAIL, SITE_URL } from "./config.js";
 
-const FILES = ["index.html", "app.js", "api.js", "data.js", "styles.css", "sw.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "brand.css", "celebrate.js", "postcard-share.js", "looks.js", "privacy.html", "terms.html", "cookies.html", "legal.css", "local.js", "config.js", "sandbox.js"];
+const FILES = ["index.html", "app.js", "api.js", "data.js", "styles.css", "sw.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "brand.css", "celebrate.js", "postcard-share.js", "looks.js", "privacy.html", "terms.html", "cookies.html", "legal.css", "local.js", "config.js", "sandbox.js", "dashboard.html", "dashboard.js", "dashboard.css"];
 fs.mkdirSync("dist/vendor", { recursive: true });
 for (const f of FILES) fs.copyFileSync(f, `dist/${f}`);
 

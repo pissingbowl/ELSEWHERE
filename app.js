@@ -1497,6 +1497,7 @@ ${isAdmin() ? `${live() ? "" : `<span class="mono sub">MOVE THE PAIR TO</span><d
 ${WALK_NOW ? `<span class="mono sub">WALK NOW PAIRS YOU WITH</span><div class="chips">${[["", "Whoever's out"], ["elsewhere", "Your Trailmate"], ["stranger", "A stranger"], ["recorded", "A recorded walk"]].map(([k, label]) => `<button class="pill${(S.walkPreview || "") === k ? " solid" : ""}" data-act="walkprev" data-id="${k}">${label}</button>`).join("")}</div>
 <label class="switch"><input type="checkbox" id="simsteps" ${S.simSteps ? "checked" : ""}><span>Simulate my steps on walks, even on a phone</span></label>` : ""}
 <p class="sub small">In Admin view Postcards lists every one and the dark vessels show their names.</p>` : ""}
+${isAdmin() && live() && !testWalker ? `<a class="btn sm" href="dashboard.html" style="color:var(--text);text-decoration:none;align-self:flex-start">Open the dashboard</a>` : ""}
 ${isAdmin() && live() && !testWalker ? `<span class="mono sub">REPORTS FROM WALKERS</span>${adminReportsHTML()}${adminLegsHTML()}` : ""}
 ${live() ? sandboxHTML() : ""}
 ${testWalker ? "" : S.door ? `<button class="link small" data-act="closedoor">Close the admin account on this device</button>` : `<button class="link small" data-act="lockadmin">Turn off admin on this phone</button>`}</div>`;

@@ -163,6 +163,7 @@ export const closeReport = (id, outcome) => rpc("admin_close_report", { report_i
 export const undoFinishLeg = () => rpc("undo_finish_leg");
 // Support: find a finished leg by either trail name and put the pair back together. Both are logged.
 export const adminFindLegs = (name) => rpc("admin_find_legs", { name });
+export const adminDashboard = (tests) => rpc("admin_dashboard", { include_tests: !!tests });
 export const adminReconnect = (pairId, note) => rpc("admin_reconnect", { pair_id: pairId, note: note || null });
 // Postcards kept on the account. Saving only adds: the first save of a postcard wins.
 export const savePostcards = (cards) => rpc("save_postcards", { cards });
