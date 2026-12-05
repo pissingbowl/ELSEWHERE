@@ -156,6 +156,9 @@ return out;
 }
 // Whether miles walked before pairing count. The server's setting wins once it carries one.
 function countsSolo() { const W = S.srv && S.srv.walker; return W && typeof W.count_solo === "boolean" ? W.count_solo : !(S.walk && S.walk.waitForPair); }
+// A walker still waiting for their first Trailmate walks alone, so their numbers leave out "together" and "pair".
+const alone = () => !!(S.walk && S.walk.status === "waiting" && !S.walk.them);
+const tog = (s = " together") => (alone() ? "" : s);
 const firstPostcardSteps = (mi) => Math.max(10, Math.round(stepsFor(mi) / 10) * 10);
 const sum =(o) => Object.values(o).reduce((a, b) => a + b, 0);
 function totals() {
@@ -766,7 +769,7 @@ const targets = [{ mi: v.end, phrase: v.phrase, blurb: v.blurb }]
 const ahead = targets.filter((t) => t.mi > T.pair).sort((a, b) => a.mi - b.mi);
 const prev = targets.filter((t) => t.mi <= T.pair).reduce((x, t) => Math.max(x, t.mi), v.start);
 const t = ahead[0];
-if (v === JOURNEY[0] && t.mi === v.end) t.blurb = `Your first postcard is about ${fmtSteps(firstPostcardSteps(t.mi - T.pair))} steps away, together.`;
+if (v === JOURNEY[0] && t.mi === v.end) t.blurb = `Your first postcard is about ${fmtSteps(firstPostcardSteps(t.mi - T.pair))} steps away${tog(", together")}.`;
 return { ...t, id: v.id, foot: v.name, rem: t.mi - T.pair, pct: Math.max(0, Math.min(100, ((T.pair - prev) / (t.mi - prev)) * 100)), then: ahead[1] ? ahead[1].name || "the finish" : "" };
 }
 // The reveal: once for each Trailmate, a full-screen card that says plainly which name is yours and which is theirs.
@@ -809,8 +812,8 @@ ${intro()}
 ${hero ? `<button class="card hero" data-act="vessel" data-id="${hero.id}"><span class="mono accent">NEXT ON THE ROAD</span>
 <span class="hero-title">${fmt(hero.rem)} ${unit()} until ${esc(hero.phrase)}</span><span class="hero-blurb">${esc(hero.blurb)}</span>
 <span class="bar"><span style="width:${hero.pct.toFixed(1)}%"></span></span><span class="row mono sub"><span>${esc(hero.foot.toUpperCase())}</span><span>${hero.then ? "THEN " + esc(hero.then.toUpperCase()) : ""}</span></span></button>` : ""}
-<div class="card today two"><div><span class="big">${fmt(dailyMiles(T))}</span><span class="sub">${unit()} together today</span><span class="mono stepcount">${fmtSteps(stepsFor(dailyMiles(T)))} STEPS</span></div>
-<div><span class="big">${fmt(T.pair)}</span><span class="sub">${unit()} together</span></div>
+<div class="card today two"><div><span class="big">${fmt(dailyMiles(T))}</span><span class="sub">${unit()}${tog()} today</span><span class="mono stepcount">${fmtSteps(stepsFor(dailyMiles(T)))} STEPS</span></div>
+<div><span class="big">${fmt(T.pair)}</span><span class="sub">${unit()}${tog()}</span></div>
 <button class="link small health-link" data-act="paste">Update from Apple Health</button></div>
 ${dailyCard(T)}
 ${walkNowCard()}
@@ -847,9 +850,9 @@ return `<div class="cabinet">${rows.reverse().map((r) => `<div class="grid shelf
 function dailyCard(T) {
 const d = todaysDaily(), got = !!S.daily.done, m = dailyMiles(T);
 const pct = Math.max(0, Math.min(100, (m / d.mi) * 100));
-return got ? `<button class="card daily" data-act="postcard" data-id="${d.id}"><span class="mono accent">TODAY'S CHECKPOINT</span><span class="hero-title">Together, ${esc(d.phrase)}.</span><span class="sub small">The postcard is in your Postcards. A new checkpoint arrives tomorrow.</span></button>`
+return got ? `<button class="card daily" data-act="postcard" data-id="${d.id}"><span class="mono accent">TODAY'S CHECKPOINT</span><span class="hero-title">${alone() ? esc(d.phrase.charAt(0).toUpperCase() + d.phrase.slice(1)) : `Together, ${esc(d.phrase)}`}.</span><span class="sub small">The postcard is in your Postcards. A new checkpoint arrives tomorrow.</span></button>`
 : `<div class="card daily"><span class="mono accent">TODAY'S CHECKPOINT</span><span class="hero-title">${fmt(Math.max(0, d.mi - m))} ${unit()} until ${esc(d.phrase)}</span>
-<span class="bar"><span style="width:${pct.toFixed(1)}%"></span></span><span class="row mono sub"><span>${esc(d.name.toUpperCase())}</span><span>${fmt(d.mi)} ${unit().toUpperCase()} TODAY, TOGETHER</span></span></div>`;
+<span class="bar"><span style="width:${pct.toFixed(1)}%"></span></span><span class="row mono sub"><span>${esc(d.name.toUpperCase())}</span><span>${fmt(d.mi)} ${unit().toUpperCase()} TODAY${tog(", TOGETHER")}</span></span></div>`;
 }
 function collectiveCard(T) {
 const C = collective(now(), T.yourTotal);
@@ -889,22 +892,22 @@ const both = T.yourTotal + T.theirTotal;
 const daysHere = Math.floor((now() - w.startedAt) / DAY) + 1;
 const top = together ? Math.max(1, Math.round(100 * Math.exp(-together / 45))) : 0;
 const tiles = [
-[fmtSteps(stepsFor(both)), "steps on this walk, together"],
-[fmtSteps(stepsFor(dailyMiles(T))), "steps today, together"],
+[fmtSteps(stepsFor(both)), `steps on this walk${tog(", together")}`],
+[fmtSteps(stepsFor(dailyMiles(T))), `steps today${tog(", together")}`],
 [String(dayNumber()), "days on the road"],
-[String(walked), "days the pair walked"],
+[String(walked), alone() ? "days walked" : "days the pair walked"],
 [fmt(walked ? both / walked : 0), `${unit()} on an average walking day`],
-[fmt(pairBest), `${unit()} on your best day together`],
-[fmt((T.pair - (w.inherited || 0)) / daysHere), `${unit()} a day as a pair`],
+[fmt(pairBest), `${unit()} on your best day${tog()}`],
+[fmt((T.pair - (w.inherited || 0)) / daysHere), `${unit()} a day${tog(" as a pair")}`],
 [together ? String(together) : "–", `days with ${tn || "your Trailmate"}`],
 live() ? [fmtSteps(collective(now(), 0).everyone || 0), "walkers on Elsewhere"] : [top ? `Top ${top}%` : "–", "of pairs, for staying together this long"],
 [String(Object.keys(S.seen).filter((k) => cardOf(k)).length), "postcards collected"],
 [String(full), "vessels full"],
 [String(foundCount), "hidden vessels found"],
 [String(DAILY.filter((d) => S.seen[d.id]).length), "daily checkpoints reached"],
-[fmtSteps(Math.floor(both / 0.205)), "times up the Eiffel Tower, together"],
+[fmtSteps(Math.floor(both / 0.205)), `times up the Eiffel Tower${tog(", together")}`],
 [fmtSteps(stepsFor(1)), "steps in a mile at your stride"],
-[both ? `1 in ${fmtSteps(Math.round(collective(now(), T.yourTotal).mi / both))}` : "–", "of everyone's steps are the pair's"]
+[both ? `1 in ${fmtSteps(Math.round(collective(now(), T.yourTotal).mi / both))}` : "–", alone() ? "of everyone's steps are yours" : "of everyone's steps are the pair's"]
 ];
 return `<div class="numbers">${tiles.map(([n, l]) => `<div class="num"><b>${n}</b><span>${esc(l)}</span></div>`).join("")}</div>`;
 }
@@ -933,7 +936,7 @@ const label = S.units === "km" ? v.labelKm : v.label;
 return `<main class="page"><button class="back" data-act="back">${icon("back", 18)}Cabinet</button>
 ${JOURNEY.includes(v) ? `<p class="mono sub">VESSEL ${JOURNEY.indexOf(v) + 1}</p>` : ""}<h1 class="display">${esc(v.name)}</h1><p class="sub">${esc(label)}</p>
 <div class="big-vessel style-${look()}">${look() === "plates" ? `<span class="plate-card big">${vesselSVG(v, p, 0, 200)}</span>` : vesselSVG(v, p, 0, 220)}</div>
-${p < 1 ? `<p class="sub center">About ${fmtSteps(stepsFor(left))} steps to go, together.</p>` : ""}
+${p < 1 ? `<p class="sub center">About ${fmtSteps(stepsFor(left))} steps to go${tog(", together")}.</p>` : ""}
 <div class="stats3"><div><span class="big">${fmt(walked)}</span><span class="sub">${unit()} walked</span></div><div><span class="big">${fmt(left)}</span><span class="sub">${unit()} to go</span></div><div><span class="big">${Math.floor(p * 100)}%</span><span class="sub">full</span></div></div>
 ${wps.length ? `<h2 class="display xs">The road</h2><ol class="road">${wps.map((w) => { const done = T.pair >= wpAt(w); return `<li class="${done ? "done" : ""}"><span class="dotm"></span><span class="r-name">${esc(w.name)}</span><span class="mono r-tag">${done ? "PASSED" : `${fmt(wpAt(w) - T.pair)} ${unit().toUpperCase()} AWAY`}</span></li>`; }).join("")}<li class="${p >= 1 ? "done" : ""}"><span class="dotm"></span><span class="r-name">Finish</span><span class="mono r-tag">${p >= 1 ? "DONE" : fmt(left) + " " + unit().toUpperCase() + " AWAY"}</span></li></ol>` : ""}
 <div class="card"><span class="mono accent">${p >= 1 ? "POSTCARD" : "WAITING AT THE FINISH"}</span>
@@ -1247,10 +1250,10 @@ ${walkNowCard()}
 ${nodsCard(tn)}
 ${w.status === "alone" ? `<div class="card"><span class="mono accent">WALKING WITH EVERYONE</span><p>Your miles keep filling your cabinet and the community total.</p><button class="btn primary" data-act="welcome">Welcome a new walker</button></div>` : ""}
 <div class="card"><span class="mono sub">AT DAY 100</span><p>${tn && togetherDays >= 100 ? "Your names grew longer. Only pairs who stay together this long ever see them." : "Your names grow longer, and only pairs who stay together that long ever see the longer names."}</p></div>
-<h2 class="display xs">Only the two of you</h2>
-<div class="stats2"><div><span class="big">${fmt(T.pair)}</span><span class="sub">${unit()} walked together</span></div>
-<div><span class="big">${fmt(best)}</span><span class="sub">${unit()} on your best day together</span></div>
-<div><span class="big">${mirror}</span><span class="sub">mirror ${mirror === 1 ? "day" : "days"}, when you both walked the same distance</span></div>
+<h2 class="display xs">${alone() ? "Your miles so far" : "Only the two of you"}</h2>
+<div class="stats2"><div><span class="big">${fmt(T.pair)}</span><span class="sub">${unit()} walked${tog()}</span></div>
+<div><span class="big">${fmt(best)}</span><span class="sub">${unit()} on your best day${tog()}</span></div>
+${alone() ? "" : `<div><span class="big">${mirror}</span><span class="sub">mirror ${mirror === 1 ? "day" : "days"}, when you both walked the same distance</span></div>`}
 <div><span class="big">${foundCount}</span><span class="sub">hidden vessels found</span></div></div>
 <div class="card"><span class="mono water">REST</span><p>${S.resting ? `You're resting. ${esc(tn || "Your Trailmate")} sees that you're resting and nothing else. Come back whenever you're ready.` : `Sick, sore or just tired? Mark yourself resting. ${esc(tn || "Your Trailmate")} sees that you're resting, nothing drains, and there are no streaks to lose.`}</p>
 <button class="btn" data-act="rest">${S.resting ? "I'm walking again" : "Rest for a while"}</button></div>

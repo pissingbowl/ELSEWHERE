@@ -39,8 +39,8 @@ const betaCard = () => (BETA && live() ? '<div class="card beta"><span class="mo
     case "add": logMiles(`],
 
   // Wording: numbers say what they measure, and nothing ranks one walker or pair above another.
-  [" on your best day together`]", ", the most you've walked together in a day`]"],
-  [" on your best day together</span>", ", the most you've walked together in a day</span>"],
+  [" on your best day${tog()}`]", "${alone() ? \", the most you've walked in a day\" : \", the most you've walked together in a day\"}`]"],
+  [" on your best day${tog()}</span>", "${alone() ? \", the most you've walked in a day\" : \", the most you've walked together in a day\"}</span>"],
 
   // The next-leg decision stays open: Together shows it until a new Trailmate arrives, and the choice screen can be reopened.
   ["function viewHandoff() {", `// The next-leg decision stays open until a new Trailmate arrives. Together shows where it stands, and the choice screen can be reopened to change it.
