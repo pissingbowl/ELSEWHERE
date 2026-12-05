@@ -650,7 +650,8 @@ ${LIVE && !ui.onboard.signedIn && ui.providers && ui.providers.length ? signinCh
 /* ------------------------------------------------------------------ */
 /* Trail names                                                          */
 /* ------------------------------------------------------------------ */
-// A walker picks one of five names, each made of a word from NAME_FIRST and one from NAME_SECOND (data.js).
+// A walker picks one of five names, each made of a word from NAME_FIRST and one from NAME_SECOND (data.js),
+// with a number on the end ("Thistle Tram 2") once the server runs short of unused two-word names.
 // The server accepts exactly the names those lists can make.
 // Five names nobody has, from the server; the lists alone if it can't be reached.
 function loadNames() {
