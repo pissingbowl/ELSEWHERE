@@ -631,7 +631,7 @@ function viewAge() {
 const b = ui.onboard.birth; const age = b ? ageOf(b) : null;
 const ok = age !== null && age >= 18;
 return `<main class="page onboard"><button class="back" data-act="go" data-to="${ui.onboard.name ? "name" : "welcome"}">${icon("back", 18)}Back</button>
-${ui.onboard.name ? `<p class="mono accent">WALKING AS ${esc(ui.onboard.name).toUpperCase()}</p>` : ""}<h1 class="display sm">${ui.onboard.name ? "Now, a little about you." : "First, a little about you."}</h1><p class="lead">Elsewhere is for adults only. Your birth date is only used to check your age and is never shown to anyone.</p>
+${ui.onboard.name ? `<p class="mono accent">YOUR TRAIL NAME IS ${esc(ui.onboard.name).toUpperCase()}</p>` : ""}<h1 class="display sm">${ui.onboard.name ? "Now, a little about you." : "First, a little about you."}</h1><p class="lead">Elsewhere is for adults only. Your birth date is only used to check your age and is never shown to anyone.</p>
 <label class="field"><span>Birth date</span><input type="date" id="birth" value="${esc(b || "")}" max="${dayKey(Date.now())}"></label>
 <p class="warn" id="agewarn" ${age !== null && age < 18 ? "" : "hidden"}>You need to be 18 or older to walk.</p>
 <label class="field"><span>Height (optional)</span>${heightSelect("height", ui.onboard.height)}</label>
@@ -662,8 +662,8 @@ if (!S.onboarded) { ui.onboard.name = name; go("age"); return; }
 ui.naming = true; softRender();
 try {
 const api = await API(); await api.setTrailName(name); ui.quiz = null;
-if (ui.pairAfterName) { ui.pairAfterName = false; await api.requestPair(); await refresh(); go("cabinet"); toast(`You're ${name}.`); }
-else { await refresh(); go("settings"); toast(`You're ${name} from now on.`); }
+if (ui.pairAfterName) { ui.pairAfterName = false; await api.requestPair(); await refresh(); go("cabinet"); toast(`Your trail name is ${name}.`); }
+else { await refresh(); go("settings"); toast(`Your trail name is ${name} from now on.`); }
 }
 catch (err) {
 const m = (err && err.message) || "";
@@ -774,7 +774,7 @@ const banner = w.status === "handoff" ? `<button class="card banner" data-act="g
 : w.status === "holding" ? `<div class="card banner"><span class="mono">${live() ? "A QUIET WEEK" : `HOLDING ${esc(w.lastName).toUpperCase()}'S PLACE`}</span><span>We'll ask you again on day ${Math.ceil((w.holdUntil - w.startedAt) / DAY) + 1 + (w.dayOffset || 0)}.</span></div>` : "";
 return `<main class="page">
 <header class="top"><span class="mono">ELSEWHERE</span><span class="mono">DAY ${dayNumber()}</span><button class="iconbtn" data-act="go" data-to="settings" aria-label="Settings">${icon("gear", 20)}</button></header>
-<div class="names"><h1 class="display">${esc(youName())}${tn ? ` &amp; ${esc(tn)}` : ""}</h1>
+<div class="names"><p class="mono sub">${tn ? "YOU &amp; YOUR TRAILMATE" : "YOUR TRAIL NAME IS"}</p><h1 class="display">${esc(youName())}${tn ? ` &amp; ${esc(tn)}` : ""}</h1>
 <p class="sub">${waiting ? "Finding your Trailmate. Your miles already count." : `${fmt(T.pair)} ${unit()} walked together`}</p></div>
 ${banner}
 ${intro()}
@@ -1221,7 +1221,7 @@ const rings = [0, 1, 2, 3, 4].map((k) => { const r = 14 + k * 9; if (k < Math.fl
 const togetherDays = w.them ? Math.floor((now() - w.them.since) / DAY) + 1 : 0;
 return `<main class="page"><header class="top"><span class="mono">TOGETHER</span><span class="mono">DAY ${d}</span></header>
 <div class="names row-names"><svg width="88" height="88" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="4" fill="var(--accent)"/>${rings}</svg>
-<div><h1 class="display sm">${esc(youName())}${tn ? ` &amp; ${esc(tn)}` : ""}</h1><p class="sub">${tn ? `Two Trailmates, ${togetherDays} ${togetherDays === 1 ? "day" : "days"} on the road together. A ring grows every month you keep walking.` : "Waiting for a Trailmate."}</p></div></div>
+<div><p class="mono sub">${tn ? "YOU &amp; YOUR TRAILMATE" : "YOUR TRAIL NAME IS"}</p><h1 class="display sm">${esc(youName())}${tn ? ` &amp; ${esc(tn)}` : ""}</h1><p class="sub">${tn ? `Two Trailmates, ${togetherDays} ${togetherDays === 1 ? "day" : "days"} on the road together. A ring grows every month you keep walking.` : "Waiting for a Trailmate."}</p></div></div>
 ${walkNowCard()}
 ${nodsCard(tn)}
 ${w.status === "alone" ? `<div class="card"><span class="mono accent">WALKING WITH EVERYONE</span><p>Your miles keep filling your cabinet and the community total.</p><button class="btn primary" data-act="welcome">Welcome a new walker</button></div>` : ""}
@@ -1369,7 +1369,7 @@ ${standalone() ? "" : `<div class="card"><span class="mono sub">PUT IT ON YOUR H
 ${needsMotionPermission() ? `<button class="btn sm" data-act="motion">${motionOn ? "Tilt is on" : "Turn on tilt"}</button>` : ""}</div>
 ${live() ? `<div class="card"><span class="mono sub">YOUR ACCOUNT</span>${accountBody()}
 <button class="btn sm danger" data-act="deleteacct">Delete my account</button><p class="sub small">Deleting erases your walk, your miles and your nods from Elsewhere's server and from this phone. Your Trailmate keeps walking, and the miles you walked together stay in their cabinet.</p></div>` : ""}
-${live() && S.srv && S.srv.walker && !S.srv.pair ? `<div class="card"><span class="mono sub">YOUR TRAIL NAME</span><p>You walk as ${esc(S.srv.walker.name || youName())}. Between legs you can change it, and your next Trailmate will know you by the new one.</p><button class="btn sm" data-act="renamequiz">Change my name</button></div>` : ""}
+${live() && S.srv && S.srv.walker && !S.srv.pair ? `<div class="card"><span class="mono sub">YOUR TRAIL NAME</span><p>Your trail name is ${esc(S.srv.walker.name || youName())}. Between legs you can change it, and your next Trailmate will know you by the new one.</p><button class="btn sm" data-act="renamequiz">Change my name</button></div>` : ""}
 ${whereCard()}
 ${privacyCard()}
 ${live() || (S.admin && !isAdmin()) ? "" : `<div class="card"><span class="mono sub">PROTOTYPE TOOLS</span><p class="sub small">For trying the app without waiting for real days to pass.</p>
