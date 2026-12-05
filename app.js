@@ -83,12 +83,32 @@ const rnd = (str) => { let h = 2166136261; for (const ch of str) { h ^= ch.charC
 const COLL_START = new Date(2026, 11, 1).getTime();
 const AVG_STEPS_PER_MI = 2286;
 const COLL_MILESTONES = [
+{ id: "laps", mi: 248.5, name: "A thousand laps of a track", way: "of the way to a thousand laps of a track", line: "Everyone together has walked a thousand laps of a running track.", color: "#C98B5B", glyph: "track" },
+{ id: "michigan", mi: 307, name: "The length of Lake Michigan", way: "of the way down Lake Michigan", line: "Together, everyone has walked the whole length of Lake Michigan, top to bottom.", color: "#6FA3C8", glyph: "wave" },
+{ id: "millionsteps", mi: Math.round(1e6 / AVG_STEPS_PER_MI), name: "A million steps", way: "of the way to a million steps", line: "One million steps, walked by strangers who never met.", color: "#E3A94B", glyph: "steps" },
+{ id: "rome", mi: 891, name: "London to Rome", way: "of the way from London to Rome", line: "Everyone's steps together now stretch from London to Rome.", color: "#C77D5A", glyph: "globe" },
+{ id: "danube", mi: 1771, name: "The Danube, end to end", way: "of the way down the Danube", line: "From the Black Forest to the Black Sea, walked together.", color: "#7FB3AE", glyph: "wave" },
+{ id: "mississippi", mi: 2340, name: "The Mississippi River", way: "of the way down the Mississippi", line: "Everyone together has followed the Mississippi from Lake Itasca to the Gulf.", color: "#5E8FA8", glyph: "wave" },
+{ id: "coast", mi: 2790, name: "Coast to coast", way: "of the way from New York to Los Angeles", line: "New York to Los Angeles, every mile of it on foot.", color: "#D9A05B", glyph: "globe" },
+{ id: "atlantic", mi: 3459, name: "Across the Atlantic", way: "of the way across the Atlantic", line: "Together, everyone has walked the distance from New York to London.", color: "#4F7FA6", glyph: "wave" },
+{ id: "core", mi: 3959, name: "To the center of the Earth", way: "of the way to the center of the Earth", line: "Everyone's steps, pointed straight down, would now reach the Earth's core.", color: "#D0684A", glyph: "globe" },
+{ id: "tenmillionsteps", mi: Math.round(1e7 / AVG_STEPS_PER_MI), name: "Ten million steps", way: "of the way to ten million steps", line: "Ten million steps, and each one was somebody's walk.", color: "#E3A94B", glyph: "steps" },
+{ id: "through", mi: 7918, name: "Through the Earth", way: "of the way through the Earth and out the other side", line: "Straight through the planet and out the other side, together.", color: "#B5654A", glyph: "globe" },
+{ id: "poles", mi: 12430, name: "Pole to pole", way: "of the way from the North Pole to the South Pole", line: "Everyone together has walked from the North Pole to the South Pole.", color: "#A9C4D6", glyph: "globe" },
+{ id: "satellites", mi: 22236, name: "Up to the weather satellites", way: "of the way up to the weather satellites", line: "Everyone's steps, stacked straight up, now reach the satellites that watch the weather.", color: "#8C9BC9", glyph: "orbit" },
 { id: "earth", mi: 24901, name: "Around the world", way: "of the way around the world", line: "Together, everyone has walked the distance around the Earth at the equator.", color: "#4E9F8A", glyph: "globe" },
+{ id: "hundredmillionsteps", mi: Math.round(1e8 / AVG_STEPS_PER_MI), name: "A hundred million steps", way: "of the way to a hundred million steps", line: "A hundred million steps, taken one walk at a time.", color: "#E3A94B", glyph: "steps" },
+{ id: "halfmoon", mi: 119428, name: "Halfway to the Moon", way: "of the way to the halfway point to the Moon", line: "Halfway there, and the Moon is getting bigger.", color: "#C7CCDA", glyph: "moon" },
 { id: "moon", mi: 238855, name: "To the Moon", way: "of the way to the Moon", line: "Everyone's steps, added together, now reach the Moon.", color: "#B9C2D6", glyph: "moon" },
+{ id: "earth10", mi: 249010, name: "Ten times around the world", way: "of the way to ten laps of the Earth", line: "Everyone together has now circled the Earth ten times.", color: "#5FA894", glyph: "globe" },
 { id: "billion", mi: Math.round(1e9 / AVG_STEPS_PER_MI), name: "A billion steps", way: "of the way to a billion steps", line: "One billion steps, taken by strangers walking together.", color: "#E3A94B", glyph: "steps" },
 { id: "moonback", mi: 477710, name: "To the Moon and back", way: "of the way to the Moon and back", line: "There and back again, one step at a time.", color: "#9CCBEA", glyph: "moon" },
+{ id: "webb", mi: 932057, name: "Out to the Webb telescope", way: "of the way out to the Webb telescope", line: "Everyone's steps now reach the telescope parked nearly a million miles out, looking back at the start of everything.", color: "#D8B25A", glyph: "orbit" },
+{ id: "moonorbit", mi: 1500764, name: "Once around the Moon's orbit", way: "of the way around the Moon's orbit", line: "Together, everyone has traced the Moon's whole path around the Earth.", color: "#AEB7CC", glyph: "orbit" },
 { id: "earth100", mi: 2490100, name: "A hundred times around the world", way: "of the way to a hundred laps of the Earth", line: "Everyone together has now circled the Earth a hundred times.", color: "#7FB3AE", glyph: "globe" },
 { id: "tenbillion", mi: Math.round(1e10 / AVG_STEPS_PER_MI), name: "Ten billion steps", way: "of the way to ten billion steps", line: "Ten billion steps, every one of them walked together.", color: "#F2C66D", glyph: "steps" },
+{ id: "venus", mi: 23600000, name: "To Venus", way: "of the way to Venus at its closest", line: "Everyone's steps together would now reach Venus when it swings closest.", color: "#E8C98A", glyph: "planet" },
+{ id: "mars", mi: 33900000, name: "To Mars", way: "of the way to Mars at its closest", line: "As far as Mars on its nearest pass, walked by everyone together.", color: "#C8613F", glyph: "planet" },
 { id: "sun", mi: 92955807, name: "To the Sun", way: "of the way to the Sun", line: "Everyone's steps together now reach the Sun.", color: "#F0A35E", glyph: "sun" }
 ];
 function collective(t, mine) {
@@ -107,7 +127,11 @@ const GLYPHS = {
 globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
 moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
 sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
-steps: '<ellipse cx="8.5" cy="8" rx="3" ry="4.5"/><ellipse cx="15.5" cy="15.5" rx="3" ry="4.5"/>'
+steps: '<ellipse cx="8.5" cy="8" rx="3" ry="4.5"/><ellipse cx="15.5" cy="15.5" rx="3" ry="4.5"/>',
+track: '<rect x="3" y="6" width="18" height="12" rx="6"/><rect x="7" y="9.5" width="10" height="5" rx="2.5"/>',
+wave: '<path d="M2 9c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3.5-2 5 0M2 15c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0 3.5-2 5 0"/>',
+orbit: '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-25 12 12)"/>',
+planet: '<circle cx="12" cy="12" r="5.5"/><path d="M5.5 15.5C2 18 3 19.5 7 18.5S17 14 20 10.5 20.5 6 17 7.5"/>'
 };
 const glyphSVG = (k, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLYPHS[k]}</svg>`;
 const isAdmin = () => S.admin && S.view === "admin";
@@ -894,6 +918,8 @@ return got ? `<button class="card daily" data-act="postcard" data-id="${d.id}"><
 : `<div class="card daily"><span class="mono accent">TODAY'S CHECKPOINT</span><span class="hero-title">${fmt(Math.max(0, d.mi - m))} ${unit()} until ${esc(d.phrase)}</span>
 <span class="bar"><span style="width:${pct.toFixed(1)}%"></span></span><span class="row mono sub"><span>${esc(d.name.toUpperCase())}</span><span>${fmt(d.mi)} ${unit().toUpperCase()} TODAY${tog(", TOGETHER")}</span></span></div>`;
 }
+// The card shows a window of milestones: the last two reached and the next three.
+function collWindow(mi) { const k = COLL_MILESTONES.findIndex((m) => m.mi > mi), at = k < 0 ? COLL_MILESTONES.length : k; return COLL_MILESTONES.slice(Math.max(0, at - 2), at + 3); }
 function collectiveCard(T) {
 const C = collective(now(), T.yourTotal);
 const passed = COLL_MILESTONES.filter((m) => C.mi >= m.mi), last = passed[passed.length - 1];
@@ -906,7 +932,7 @@ ${week ? `<p class="coll-week">${glyphSVG(last.glyph, 20)}<span><b>${esc(last.na
 <span class="coll-num" id="coll-steps">${fmtSteps(Math.floor(C.steps / 1e5) * 1e5)}</span><span class="sub">steps taken by everyone on Elsewhere</span>
 <div class="coll-row${C.walkers > 0 ? "" : " two"}"><div><span class="big" id="coll-mi">${fmt(Math.floor(C.mi / 100) * 100)}</span><span class="sub">${unit()} together</span></div>${C.walkers > 0 ? `<div><span class="big">${fmtSteps(C.walkers)}</span><span class="sub">walking today</span></div>` : ""}<div><span class="big">${passed.length} of ${COLL_MILESTONES.length}</span><span class="sub">milestones</span></div></div>
 ${next ? `<span class="mono sub">NEXT: ${esc(next.name.toUpperCase())}</span><span class="bar coll-bar"><span id="coll-bar" style="width:${Math.floor(pct)}%"></span></span><span class="sub small" id="coll-left">${fmt(Math.ceil((next.mi - C.mi) / 1000) * 1000)} ${unit()} to go</span>` : `<span class="sub">Every milestone is behind us. The walk goes on.</span>`}
-<div class="coll-chips">${COLL_MILESTONES.map((m) => `<span class="chip${C.mi >= m.mi ? " done" : ""}">${esc(m.name)}</span>`).join("")}</div>
+<div class="coll-chips">${collWindow(C.mi).map((m) => `<span class="chip${C.mi >= m.mi ? " done" : ""}">${esc(m.name)}</span>`).join("")}</div>
 <p class="sub small">${live() ? "Every walker's real miles, added up, yours included." : "Your miles are in this number. In the prototype, everyone else's are simulated."}</p></div>`;
 }
 function updateLive() {
