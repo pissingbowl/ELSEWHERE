@@ -353,6 +353,6 @@ body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
 .lp-cabinet { display: flex; flex-direction: column; gap: 3px; margin-top: -4px; }
 .lp-cabinet .lp-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lp-cabinet svg { width: 34px; height: 34px; }
-.lp-cabinet .lp-tname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lp-cabinet .lp-tname { font-size: 9px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .lp-shelf { padding-bottom: 3px; border-bottom: 1px solid #C9CDD3; }
 .count { text-align: center; }
