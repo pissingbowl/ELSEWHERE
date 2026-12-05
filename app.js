@@ -1,4 +1,13 @@
 import { VESSELS, WAYPOINTS, HIDDEN, DAILY, DAILY_GLYPHS, FAMILIES, NAME_FIRST, NAME_SECOND, LONG_NAMES, PARTING_LINES, RELAY_OFFERS, CITIES, FRIEND_NAMES, REACTIONS, PRICES } from "./data.js";
+// The pair fills one vessel at a time, in order: each starts empty once the one before it is full.
+// The longest vessels wait for the whole collective's totals and aren't on a pair's road.
+const PAIR_MAX_MI = 500;
+const JOURNEY = (() => { let at = 0; return VESSELS.filter((v) => v.mi <= PAIR_MAX_MI).map((v) => { const start = at; at += v.mi; return { ...v, start, end: at }; }); })();
+const journeyOf = (id) => JOURNEY.find((v) => v.id === id);
+const wpAt = (w) => { const v = journeyOf(w.vessel); return v ? v.start + w.mi : Infinity; };
+const fillOf = (v, total) => Math.max(0, Math.min(1, (total - v.start) / v.mi));
+const currentVessel = (total) => JOURNEY.find((v) => total < v.end) || null;
+const fullCount = (total) => JOURNEY.filter((v) => total >= v.end).length;
 import { LOCAL, LOCAL_MILES, findLocal } from "./local.js";
 import { TAGLINE, SUPPORT_EMAIL } from "./config.js";
 /* ------------------------------------------------------------------ */
@@ -185,8 +194,8 @@ status: "waiting", matchAt: Date.now() + 6000, nextName: 1, parting: null };
 function startRelay(offer) {
 S.walk = { startedAt: now(), dayOffset: offer.day - 1, inherited: offer.miles, family: offer.family, you: offer.next,
 them: { name: offer.stay, pace: offer.pace, since: now() }, history: [], status: "active", nextName: FAMILIES[offer.family].indexOf(offer.next) + 1, parting: null, relay: { since: now(), rewarded: false } };
-for (const v of VESSELS) if (v.mi <= offer.miles) S.seen[v.id] = { at: now(), day: offer.day, inherited: true };
-for (const w of WAYPOINTS) if (w.mi <= offer.miles) S.seen[w.id] = { at: now(), day: offer.day, inherited: true };
+for (const v of JOURNEY) if (v.end <= offer.miles) S.seen[v.id] = { at: now(), day: offer.day, inherited: true };
+for (const w of WAYPOINTS) if (wpAt(w) <= offer.miles) S.seen[w.id] = { at: now(), day: offer.day, inherited: true };
 }
 function nextFamilyName() {
 const w = S.walk; const fam = FAMILIES[w.family];
@@ -410,8 +419,8 @@ function detect(T) {
 const fresh = [];
 const mark = (id) => { if (!S.seen[id]) { S.seen[id] = { at: now(), day: dayNumber() }; fresh.push(id); } };
 const dd = todaysDaily(); if (dailyMiles(T) >= dd.mi) { mark(dd.id); S.daily.done = true; }
-for (const v of VESSELS) if (T.pair >= v.mi) mark(v.id);
-for (const w of WAYPOINTS) if (T.pair >= w.mi) mark(w.id);
+for (const v of JOURNEY) if (T.pair >= v.end) mark(v.id);
+for (const w of WAYPOINTS) if (T.pair >= wpAt(w)) mark(w.id);
 for (const id of hiddenFound(T)) mark(id);
 // Local postcards are yours alone, so they never carry a Trailmate's name.
 for (const l of LOCAL) if (!S.seen[l.id] && localMiles(l.id) >= LOCAL_MILES) { S.seen[l.id] = { at: now(), day: dayNumber(), me: youName() || null, with: null }; fresh.push(l.id); }
@@ -591,14 +600,15 @@ return `<svg viewBox="0 0 100 100" width="52" height="52"><defs><clipPath id="lp
 }
 function landingPhone() {
 const lpN = (mi) => (Math.round(mi * 10) / 10).toFixed(1).replace(/\.0$/, "");
-const pair = 24.6, next = VESSELS.find((v) => v.id === "marathon"), daily = DAILY.find((d) => d.id === "d-golden-gate"), today = 1.2;
+const pair = 27.1, next = journeyOf("kola"), daily = DAILY.find((d) => d.id === "d-golden-gate"), today = 1.2;
 const bar = (pct) => `<span class="lp-bar"><i class="both" style="width:${pct}%"></i></span>`;
-const tiles = ["eiffel", "everest", "olympus", "marathon"].map((id) => { const v = VESSELS.find((x) => x.id === id), p = Math.min(1, pair / v.mi);
-return `<div class="lp-tile">${lpVessel(id, p, p < 1 ? "filling" : "")}<span class="lp-tname">${esc(v.name)}</span><span class="lp-mono">${p < 1 ? Math.floor(p * 100) + "%" : "FULL"}</span></div>`; }).join("");
+const tiles = ["everest", "challenger", "kola"].map((id) => { const v = journeyOf(id), p = fillOf(v, pair);
+return `<div class="lp-tile">${lpVessel(id, p, p < 1 ? "filling" : "")}<span class="lp-tname">${esc(v.name)}</span><span class="lp-mono">${p < 1 ? Math.floor(p * 100) + "%" : "FULL"}</span></div>`; }).join("")
++ `<div class="lp-tile"><svg viewBox="0 0 100 100" width="52" height="52"><path d="${journeyOf("olympus").d}" fill="#1F2630" opacity="0.85"/></svg><span class="lp-tname">?</span><span class="lp-mono">NEXT</span></div>`;
 return `<aside class="landing-phone" aria-hidden="true"><div class="lp-screen">
 <p class="lp-mono lp-head"><span>ELSEWHERE</span><span>DAY 12</span></p>
 <div><p class="lp-total">${lpN(pair)} mi</p><p class="lp-sub">walked together</p></div>
-<div class="lp-card"><p class="lp-mono lp-accent">NEXT ON THE ROAD</p><p class="lp-big">${lpN(next.mi - pair)} mi until ${esc(next.phrase)}</p>${bar(Math.floor((pair / next.mi) * 100))}</div>
+<div class="lp-card"><p class="lp-mono lp-accent">NEXT ON THE ROAD</p><p class="lp-big">${lpN(next.end - pair)} mi until ${esc(next.phrase)}</p>${bar(Math.floor(fillOf(next, pair) * 100))}</div>
 <div class="lp-card"><p class="lp-mono lp-accent">TODAY'S CHECKPOINT</p><p class="lp-big">${lpN(daily.mi - today)} mi until ${esc(daily.phrase)}</p>${bar(Math.round((today / daily.mi) * 100))}<p class="lp-mono">${esc(daily.name.toUpperCase())} · ${lpN(daily.mi)} MI TODAY, TOGETHER</p></div>
 <p class="lp-mono">THE CABINET</p><div class="lp-tiles">${tiles}</div>
 <div class="lp-postcard"><p class="lp-mono lp-accent">DAY 12 · POSTCARD</p><p class="lp-big">${esc(next.card[0])}</p><p class="lp-sub">${esc(firstSentence(next.card[1]))}</p></div>
@@ -734,29 +744,30 @@ return `<main class="page onboard"><button class="back" data-act="go" data-to="a
 <button class="choice${pick === "fresh" ? " on" : ""}" data-act="ob-pick" data-id="fresh"><span class="c-title">Start from zero</span><span class="c-sub">A new Trailmate, and both of you at mile zero. The Eiffel Tower fills inside your first hour.</span></button>
 <p class="mono sub2">OR PICK UP THE NEXT LEG OF A WALK ALREADY UNDERWAY</p>
 ${RELAY_OFFERS.map((o) => { const next = nextTarget(o.miles); return `<button class="choice${pick === o.id ? " on" : ""}" data-act="ob-pick" data-id="${o.id}">
-<span class="c-row mono"><span>DAY ${o.day} · ${fmt(o.miles, 0)} ${unit().toUpperCase()}</span><span>${VESSELS.filter((v) => v.mi <= o.miles).length} FULL</span></span>
+<span class="c-row mono"><span>DAY ${o.day} · ${fmt(o.miles, 0)} ${unit().toUpperCase()}</span><span>${fullCount(o.miles)} FULL</span></span>
 <span class="c-title">${next ? esc(next.title) : "Everything is full"}</span>
 <span class="c-sub">Your Trailmate would be ${o.stay}, who walks about ${fmt(o.pace, 1)} ${unit()} a day. You'd join as ${o.next}, and your relay vessel unlocks after 25 ${unit()} together.</span></button>`; }).join("")}
 <button class="btn primary" data-act="ob-go" ${pick ? "" : "disabled"}>Start walking</button></main>`;
 }
 function nextTarget(total) {
-const items = VESSELS.map((v) => ({ mi: v.mi, title: `${v.name} is ${Math.floor((total / v.mi) * 100)}% full` })).filter((x) => x.mi > total).sort((a, b) => (total / b.mi) - (total / a.mi));
-return items[0];
+const v = currentVessel(total);
+return v ? { mi: v.end, title: `${v.name} is ${Math.floor(fillOf(v, total) * 100)}% full` } : null;
 }
 function heroFor(T) {
-const targets = VESSELS.map((v) => ({ mi: v.mi, phrase: v.phrase, blurb: v.blurb, foot: v.name, id: v.id }))
-.concat(WAYPOINTS.map((w) => ({ mi: w.mi, phrase: w.phrase, blurb: w.card[1], foot: VESSELS.find((v) => v.id === w.vessel).name, id: w.vessel })));
+const v = currentVessel(T.pair);
+if (!v) return null;
+const targets = [{ mi: v.end, phrase: v.phrase, blurb: v.blurb }]
+.concat(WAYPOINTS.filter((w) => w.vessel === v.id).map((w) => ({ mi: wpAt(w), phrase: w.phrase, blurb: w.card[1], name: w.name })));
 const ahead = targets.filter((t) => t.mi > T.pair).sort((a, b) => a.mi - b.mi);
-const prev = targets.filter((t) => t.mi <= T.pair).reduce((x, t) => Math.max(x, t.mi), 0);
-if (!ahead.length) return null;
+const prev = targets.filter((t) => t.mi <= T.pair).reduce((x, t) => Math.max(x, t.mi), v.start);
 const t = ahead[0];
-return { ...t, rem: t.mi - T.pair, pct: Math.max(0, Math.min(100, ((T.pair - Math.min(prev, T.pair)) / (t.mi - Math.min(prev, T.pair))) * 100)), then: ahead[1] ? ahead[1].foot : "" };
+return { ...t, id: v.id, foot: v.name, rem: t.mi - T.pair, pct: Math.max(0, Math.min(100, ((T.pair - prev) / (t.mi - prev)) * 100)), then: ahead[1] ? ahead[1].name || "the finish" : "" };
 }
 function viewCabinet() {
 const w = S.walk, T = totals();
 const tn = themName();
 const hero = heroFor(T);
-const full = VESSELS.filter((v) => T.pair >= v.mi).length;
+const full = fullCount(T.pair);
 const waiting = w.status === "waiting";
 const found = new Set(Object.keys(S.seen).filter((k) => k.startsWith("h-")));
 const banner = w.status === "handoff" ? `<button class="card banner" data-act="go" data-to="handoff"><span class="mono accent">THE NEXT LEG</span><span>${esc(w.lastName)}'s leg of the walk is complete, and every mile is still in your cabinet. Tap to see what comes next.</span></button>`
@@ -778,14 +789,39 @@ ${walkNowCard()}
 ${collectiveCard(T)}
 <div class="section-head"><h2 class="display xs">The cabinet</h2>
 <div class="actions"><button class="pill" data-act="shake">${icon("shake", 16)}Shake</button><button class="pill solid" data-act="sheet" data-id="styles">Display${icon("chev", 14)}</button></div></div>
-<p class="mono sub count">${full} OF ${VESSELS.length} FULL</p>
-<div class="grid style-${look()}">${VESSELS.map((v, i) => tile(v, Math.min(1, T.pair / v.mi), i)).join("")}</div>
-<div class="section-head"><h2 class="display xs">Still dark</h2><span class="mono sub">${found.size} OF ${HIDDEN.length} FOUND</span></div>
-<div class="grid style-${look()} hidden-row">${HIDDEN.map((h, i) => found.has(h.id) ? tile(hiddenAsVessel(h), 1, i + 20, true) : (isAdmin() ? `<button class="tile dark" data-act="postcard" data-id="${h.id}">${darkSVG(h, tileSize())}<span class="t-name">${esc(h.name)}</span><span class="peek mono">ADMIN PEEK</span></button>` : `<div class="tile dark">${darkSVG(h, tileSize())}<span class="t-name">?</span></div>`)).join("")}</div>
+${shelf(T)}
+${found.size || isAdmin() ? `<div class="section-head"><h2 class="display xs">Found along the way</h2><span class="mono sub">${found.size} FOUND</span></div>
+<div class="grid style-${look()} hidden-row">${HIDDEN.map((h, i) => found.has(h.id) ? tile(hiddenAsVessel(h), 1, i + 20, true) : (isAdmin() ? `<button class="tile dark" data-act="postcard" data-id="${h.id}">${darkSVG(h, tileSize())}<span class="t-name">${esc(h.name)}</span><span class="peek mono">ADMIN PEEK</span></button>` : "")).join("")}</div>` : ""}
 <p class="foot sub">Tilt your phone to move the cabinet, or shake it.${motionHint()}</p>
 <div class="section-head"><h2 class="display xs">By the numbers</h2></div>
 ${numbersGrid(T, full, found.size, tn)}
 </main>${tabs("cabinet")}`;
+}
+// The cabinet shelf: the vessels already full, the one filling now, and the next one, dark, a swipe away.
+function shelf(T) {
+const cur = currentVessel(T.pair), ci = cur ? JOURNEY.indexOf(cur) : JOURNEY.length;
+const slides = JOURNEY.slice(0, Math.min(JOURNEY.length, ci + 2)).map((v, i) => {
+const p = fillOf(v, T.pair);
+const art = (pp) => look() === "plates" ? `<span class="plate-card big">${vesselSVG(v, pp, i, 200)}</span>` : vesselSVG(v, pp, i, 220);
+if (i > ci) return `<div class="slide next" data-i="${i}"><div class="big-vessel">${darkSVG(v, 200)}</div><p class="s-name">?</p><p class="mono sub">NEXT, ONCE ${esc(cur.name.toUpperCase())} IS FULL</p></div>`;
+const status = p >= 1 ? "FULL" : `${Math.floor(p * 100)}% · ${fmt(v.end - T.pair)} ${unit().toUpperCase()} TO GO`;
+return `<button class="slide${i === ci ? " cur" : ""}" data-i="${i}" data-act="vessel" data-id="${v.id}"><div class="big-vessel style-${look()}">${art(p)}</div><p class="s-name">${esc(v.name)}</p><p class="mono sub">${status}</p></button>`;
+});
+if (ui.shelfCur !== ci) { ui.shelfCur = ci; ui.shelfAt = null; } // a vessel just filled: open on the new one
+const at = ui.shelfAt == null ? Math.min(ci, slides.length - 1) : Math.min(ui.shelfAt, slides.length - 1);
+return `<div class="shelf" id="shelf" data-at="${at}">${slides.join("")}</div>
+<div class="shelf-dots" aria-hidden="true">${slides.map((_, i) => `<i class="${i === at ? "on" : ""}${i > ci ? " dark" : ""}"></i>`).join("")}</div>
+<p class="mono sub count">${fullCount(T.pair)} FULL${slides.length > 1 ? " · SWIPE TO SEE THE REST" : ""}</p>`;
+}
+function placeShelf() {
+const el = document.getElementById("shelf"); if (!el) return;
+const at = Number(el.dataset.at) || 0, slide = el.children[at];
+if (slide) el.scrollLeft = slide.offsetLeft - el.offsetLeft;
+el.addEventListener("scroll", () => {
+const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i === ui.shelfAt) return;
+ui.shelfAt = i; el.dataset.at = i;
+const dots = document.querySelectorAll(".shelf-dots i"); dots.forEach((d, k) => d.classList.toggle("on", k === i));
+}, { passive: true });
 }
 function dailyCard(T) {
 const d = todaysDaily(), got = !!S.daily.done, m = dailyMiles(T);
@@ -842,8 +878,8 @@ const tiles = [
 [together ? String(together) : "–", `days with ${tn || "your Trailmate"}`],
 live() ? [fmtSteps(collective(now(), 0).everyone || 0), "walkers on Elsewhere"] : [top ? `Top ${top}%` : "–", "of pairs, for staying together this long"],
 [String(Object.keys(S.seen).filter((k) => cardOf(k)).length), "postcards collected"],
-[`${full} of ${VESSELS.length}`, "vessels full"],
-[`${foundCount} of ${HIDDEN.length}`, "hidden vessels found"],
+[String(full), "vessels full"],
+[String(foundCount), "hidden vessels found"],
 [String(DAILY.filter((d) => S.seen[d.id]).length), "daily checkpoints reached"],
 [fmtSteps(Math.floor(both / 0.205)), "times up the Eiffel Tower, together"],
 [fmtSteps(stepsFor(1)), "steps in a mile at your stride"],
@@ -870,15 +906,15 @@ return `<button class="tile" ${act}>${inner}${name}${st}</button>`;
 function roman(n) { let s = ""; for (const [v, r] of [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]) while (n >= v) { s += r; n -= v; } return s; }
 function motionHint() { return needsMotionPermission() && !motionOn ? ` <button class="link" data-act="motion">Turn on tilt</button>` : ""; }
 function viewVessel(id) {
-const v = VESSELS.find((x) => x.id === id); const T = totals(); const p = Math.min(1, T.pair / v.mi);
+const v = journeyOf(id) || { ...VESSELS.find((x) => x.id === id), start: Infinity, end: Infinity }; const T = totals(); const p = fillOf(v, T.pair); const walked = p * v.mi, left = v.mi - walked;
 const wps = WAYPOINTS.filter((w) => w.vessel === id);
 const label = S.units === "km" ? v.labelKm : v.label;
 return `<main class="page"><button class="back" data-act="back">${icon("back", 18)}Cabinet</button>
-<p class="mono sub">VESSEL ${VESSELS.indexOf(v) + 1} OF ${VESSELS.length}</p><h1 class="display">${esc(v.name)}</h1><p class="sub">${esc(label)}</p>
+${JOURNEY.includes(v) ? `<p class="mono sub">VESSEL ${JOURNEY.indexOf(v) + 1}</p>` : ""}<h1 class="display">${esc(v.name)}</h1><p class="sub">${esc(label)}</p>
 <div class="big-vessel style-${look()}">${look() === "plates" ? `<span class="plate-card big">${vesselSVG(v, p, 0, 200)}</span>` : vesselSVG(v, p, 0, 220)}</div>
-${p < 1 ? `<p class="sub center">About ${fmtSteps(stepsFor(v.mi - T.pair))} steps to go, together.</p>` : ""}
-<div class="stats3"><div><span class="big">${fmt(Math.min(T.pair, v.mi))}</span><span class="sub">${unit()} walked</span></div><div><span class="big">${fmt(Math.max(0, v.mi - T.pair))}</span><span class="sub">${unit()} to go</span></div><div><span class="big">${Math.floor(p * 100)}%</span><span class="sub">full</span></div></div>
-${wps.length ? `<h2 class="display xs">The road</h2><ol class="road">${wps.map((w) => { const done = T.pair >= w.mi; return `<li class="${done ? "done" : ""}"><span class="dotm"></span><span class="r-name">${esc(w.name)}</span><span class="mono r-tag">${done ? "PASSED" : `${fmt(w.mi - T.pair)} ${unit().toUpperCase()} AWAY`}</span></li>`; }).join("")}<li class="${p >= 1 ? "done" : ""}"><span class="dotm"></span><span class="r-name">Finish</span><span class="mono r-tag">${p >= 1 ? "DONE" : fmt(v.mi - T.pair) + " " + unit().toUpperCase() + " AWAY"}</span></li></ol>` : ""}
+${p < 1 ? `<p class="sub center">About ${fmtSteps(stepsFor(left))} steps to go, together.</p>` : ""}
+<div class="stats3"><div><span class="big">${fmt(walked)}</span><span class="sub">${unit()} walked</span></div><div><span class="big">${fmt(left)}</span><span class="sub">${unit()} to go</span></div><div><span class="big">${Math.floor(p * 100)}%</span><span class="sub">full</span></div></div>
+${wps.length ? `<h2 class="display xs">The road</h2><ol class="road">${wps.map((w) => { const done = T.pair >= wpAt(w); return `<li class="${done ? "done" : ""}"><span class="dotm"></span><span class="r-name">${esc(w.name)}</span><span class="mono r-tag">${done ? "PASSED" : `${fmt(wpAt(w) - T.pair)} ${unit().toUpperCase()} AWAY`}</span></li>`; }).join("")}<li class="${p >= 1 ? "done" : ""}"><span class="dotm"></span><span class="r-name">Finish</span><span class="mono r-tag">${p >= 1 ? "DONE" : fmt(left) + " " + unit().toUpperCase() + " AWAY"}</span></li></ol>` : ""}
 <div class="card"><span class="mono accent">${p >= 1 ? "POSTCARD" : "WAITING AT THE FINISH"}</span>
 ${p >= 1 ? `<p class="pc-title">${esc(v.card[0])}</p><p class="pc-text">${esc(S.keeper ? v.card[1] : firstSentence(v.card[1]))}</p>${S.keeper ? "" : keeperNote()}` : `<p class="pc-text">${esc(v.blurb)} Your postcard arrives when the vessel is full.</p>`}</div>
 </main>`;
@@ -1478,6 +1514,7 @@ if (out === lastHTML) return;
 lastHTML = out;
 const y = window.scrollY;
 app.innerHTML = out;
+placeShelf();
 updateLive();
 updateWalkDOM();
 if (route.keepScroll) window.scrollTo(0, y);
