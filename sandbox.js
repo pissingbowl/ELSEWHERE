@@ -95,3 +95,10 @@ export function shiftStored(days) {
   }
   write(b);
 }
+// Closes the admin account on this device: its sign-in, its walk and the test walkers it made here are forgotten,
+// and the device is back at the welcome screen. The accounts themselves stay on the server.
+export function closeDoor() {
+  for (const k of REAL) localStorage.removeItem(k);
+  localStorage.removeItem(BOX);
+  location.reload();
+}

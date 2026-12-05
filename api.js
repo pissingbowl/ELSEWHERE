@@ -213,6 +213,20 @@ if (res.status === 429) throw new Error("full");
 if (!res.ok) throw new Error("sandbox failed");
 return res.json();
 }
+// The admin door: the admin code opens the one admin account on this device, in place of a walk of its own.
+// Only from the welcome screen, so it never replaces a walk already on this device.
+export async function adminDoor(code) {
+const res = await fetch(`${URL}/functions/v1/admin-door`, {
+method: "POST", headers: { "Content-Type": "application/json", apikey: KEY }, body: JSON.stringify({ code: String(code || "").trim() })
+});
+if (res.status === 429) throw new Error("busy");
+if (res.status === 403) throw new Error("code");
+if (!res.ok) throw new Error("door failed");
+const { email, password, name } = await res.json();
+localStorage.removeItem("longwalk.auth"); localStorage.removeItem(SIGNIN);
+localStorage.setItem(ACCT, JSON.stringify({ email, password }));
+return { name };
+}
 export const sandboxWalkers = () => rpc("sandbox_walkers");
 export const sandboxPassDays = (days) => rpc("sandbox_pass_days", { days });
 export const sandboxClear = () => rpc("sandbox_clear");

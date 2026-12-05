@@ -601,7 +601,33 @@ return oneTagline(`<div class="landing"><main class="page onboard landing-main">
 ${"standalone" in navigator && !standalone() ? `<p class="sub small">Add Elsewhere to your Home Screen before you begin: in Safari, tap Share, then <b>Add to Home Screen</b>. The Home Screen version keeps its own walk, separate from Safari's.</p>` : ""}
 <p class="sub small">No ads, no tracking cookies and no location, ever. ${legalLink("privacy.html", "Privacy")} · ${legalLink("cookies.html", "Cookies")} · ${legalLink("terms.html", "Terms")}</p>
 <button class="btn primary" data-act="ob-age">Begin</button>
-${ui.providers && ui.providers.length ? `<button class="link small center signin-link" data-act="go" data-to="signin">Already walking? Sign in</button>` : ""}</main>${landingPhone()}</div>`);
+${ui.providers && ui.providers.length ? `<button class="link small center signin-link" data-act="go" data-to="signin">Already walking? Sign in</button>` : ""}
+<button class="link small center admin-door-link" data-act="go" data-to="admindoor">Admin</button></main>${landingPhone()}</div>`);
+}
+// The admin door: the admin code opens the one admin account on this device. It walks only with test walkers.
+function viewAdminDoor() {
+return `<main class="page onboard"><button class="back" data-act="go" data-to="welcome">${icon("back", 18)}Back</button>
+<h1 class="display sm">Admin</h1>
+<p class="lead">The admin code opens the admin account on this device, with god mode and test walkers in Settings.</p>
+<p class="sub">The admin account walks only with test walkers and never counts toward everyone's totals.</p>
+<label class="field"><span>Admin code</span><input id="admincode" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<button class="btn primary" data-act="admindoor" ${ui.joining ? "disabled" : ""}>Open admin</button></main>`;
+}
+async function openAdminDoor(code) {
+if (ui.joining || !String(code || "").trim()) return;
+ui.joining = true; render();
+try {
+const api = await API(); const { name } = await api.adminDoor(code);
+S = { ...freshState(), onboarded: true, live: true, admin: true, door: true, view: "admin", keeper: true };
+S.walk = { live: true, startedAt: Date.now(), dayOffset: 0, inherited: 0, family: 0, you: name, them: null, history: [], status: "waiting" };
+save(); ui.joining = false; go("cabinet");
+toast("Admin is open. Make test walkers in Settings.");
+await refresh();
+} catch (err) {
+ui.joining = false;
+toast(err && err.message === "code" ? "That code didn't work." : err && err.message === "busy" ? "Too many tries for now. Try again in an hour." : "Couldn't reach Elsewhere. Try again.");
+render();
+}
 }
 // When the headline is the welcome line itself, the page says it once.
 function oneTagline(html) { return html.replace(`<p class="welcome-line">${TAGLINE}</p>`, ""); }
@@ -1473,7 +1499,7 @@ ${WALK_NOW ? `<span class="mono sub">WALK NOW PAIRS YOU WITH</span><div class="c
 <p class="sub small">In Admin view Postcards lists every one and the dark vessels show their names.</p>` : ""}
 ${isAdmin() && live() && !testWalker ? `<span class="mono sub">REPORTS FROM WALKERS</span>${adminReportsHTML()}${adminLegsHTML()}` : ""}
 ${live() ? sandboxHTML() : ""}
-${testWalker ? "" : `<button class="link small" data-act="lockadmin">Turn off admin on this phone</button>`}</div>`;
+${testWalker ? "" : S.door ? `<button class="link small" data-act="closedoor">Close the admin account on this device</button>` : `<button class="link small" data-act="lockadmin">Turn off admin on this phone</button>`}</div>`;
 }
 function sheet() {
 if (!ui.sheet) return "";
@@ -1541,7 +1567,7 @@ let html = "";
 if (LIVE && S.onboarded && !S.live) {
 html = viewUpgrade();
 } else if (!S.onboarded || !S.walk) {
-html = route.name === "age" ? viewAge() : route.name === "start" ? viewStart() : route.name === "signin" ? viewSignin() : route.name === "name" ? viewName() : viewWelcome();
+html = route.name === "age" ? viewAge() : route.name === "start" ? viewStart() : route.name === "signin" ? viewSignin() : route.name === "name" ? viewName() : route.name === "admindoor" ? viewAdminDoor() : viewWelcome();
 } else if (live() && !(S.srv && S.srv.walker)) {
 html = viewConnecting();
 } else if (live() && S.walk.status === "finished" && route.name !== "settings") {
@@ -1831,6 +1857,8 @@ ui.sbBusy = true; softRender();
 try { const api = await API(); const n = await api.sandboxClear(); SANDBOX.forgetAll(); toast(`Deleted ${n} test walker${n === 1 ? "" : "s"}.`); } catch (err) { toast("Couldn't delete the test walkers."); }
 ui.sbBusy = false; await loadSandbox(); break;
 }
+case "admindoor": { const el = document.getElementById("admincode"); await openAdminDoor(el ? el.value : ""); break; }
+case "closedoor": if (!testWalker) SANDBOX.closeDoor(); break;
 case "lockadmin": S.admin = false; setView("free"); toast("Admin is off on this phone."); render(); break;
 case "jump": { const T = totals(), need = Number(b.dataset.mi) - T.pair; if (need > 0) logMiles(need); save(); toast(need > 0 ? `Added ${fmt(need)} ${unit()} to your walking.` : "The pair is already past that."); render(); break; }
 case "celebrate": ui.sheet = { id: "celebrate", m: id }; render(); break;
@@ -1976,6 +2004,7 @@ return { mi: (hint || unit()) === "km" ? v / KM : v };
 }
 const healthMsg = (r) => (r.steps ? `Apple Health: ${fmtSteps(r.steps)} steps, ${fmt(r.mi)} ${unit()} today.` : `Apple Health: ${fmt(r.mi)} ${unit()} today, about ${fmtSteps(stepsFor(r.mi))} steps.`);
 async function tryAdmin(code) {
+if (!S.onboarded) { openAdminDoor(code); return false; }
 if (!live()) { ui.pendingAdmin = String(code).trim(); toast("Start walking first, and admin turns on as soon as you've joined."); return false; }
 try {
 const api = await API();

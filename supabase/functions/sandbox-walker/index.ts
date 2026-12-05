@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
     const { data: caller } = await admin.from("walkers").select("is_admin, is_test").eq("id", who.user.id).maybeSingle();
     if (!caller || !(caller.is_admin || caller.is_test)) return reply(403, { error: "sandbox only" });
 
-    const { count, error: countErr } = await admin.from("walkers").select("id", { count: "exact", head: true }).eq("is_test", true);
+    const { count, error: countErr } = await admin.from("walkers").select("id", { count: "exact", head: true }).eq("is_test", true).eq("is_admin", false);
     if (countErr) throw countErr;
     if ((count ?? 0) >= MAX_TEST_WALKERS) return reply(429, { error: "full" });
 
