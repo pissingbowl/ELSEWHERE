@@ -12,7 +12,7 @@ export const SUPPORT_EMAIL = "charlie@charliehilbrantfilms.com";
 
 // The company's legal name as registered, for example "Liminal Oddities LLC".
 // Left empty, the legal pages show "legal entity name".
-export const ENTITY = "";
+export const ENTITY = "Charlie Hilbrant";
 
 // The headline. It appears on the landing page, on the Walk now card and at the foot of every shared
 // postcard picture. Swap in one of the others to change all three at once.
