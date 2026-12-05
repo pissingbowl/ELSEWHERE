@@ -3,7 +3,7 @@
 -- and carry into the walk together. false: the cabinet starts when the pair does.
 -- my_state now gives each Trailmate the same total: a partner's days start where that partner's
 -- own count starts, so solo miles show on both phones instead of only the walker's own.
--- NOT APPLIED. Apply only on Charlie's word.
+-- Applied Dec 5, 2026 on Charlie's word ("All of it live").
 
 alter table public.walkers add column if not exists count_solo boolean not null default true;
 
