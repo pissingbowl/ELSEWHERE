@@ -585,8 +585,8 @@ function viewWelcome() {
 return oneTagline(`<div class="landing"><main class="page onboard landing-main"><div class="ob-art">${vesselSVGStatic()}</div>
 <p class="mono accent">LIMINAL ODDITIES</p><h1 class="display">Elsewhere</h1>
 <p class="landing-hero">${esc(TAGLINE)}</p>
-<p class="lead">For a year, your miles and theirs fill one cabinet of journeys, from the top of the Eiffel Tower to the bottom of the sea.</p>
-<p class="sub">Your Trailmate knows you by a trail name and by your miles, and that's all either of you ever learns.</p>
+<p class="lead">For a year, your steps and theirs fill one cabinet of journeys, from the top of the Eiffel Tower to the bottom of the sea.</p>
+<p class="sub">Your Trailmate knows you by a trail name and by your steps, and that's all either of you ever learns.</p>
 ${"standalone" in navigator && !standalone() ? `<p class="sub small">Add Elsewhere to your Home Screen before you begin: in Safari, tap Share, then <b>Add to Home Screen</b>. The Home Screen version keeps its own walk, separate from Safari's.</p>` : ""}
 <p class="sub small">No ads, no tracking cookies and no location, ever. ${legalLink("privacy.html", "Privacy")} · ${legalLink("cookies.html", "Cookies")} · ${legalLink("terms.html", "Terms")}</p>
 <button class="btn primary" data-act="ob-age">Begin</button>
@@ -789,7 +789,7 @@ return `<div class="reveal${t > 4 ? " still" : ""}" style="--rt:-${t.toFixed(2)}
 <circle class="reveal-dot a" cx="18" cy="52" r="11"/><circle class="reveal-dot b" cx="202" cy="52" r="11"/></svg>
 <p class="mono reveal-label r1">YOU ARE</p><h1 class="display reveal-name r2">${esc(youName())}</h1>
 <p class="mono reveal-label r3">YOU ARE WALKING WITH</p><h1 class="display reveal-name them r4">${esc(themName())}</h1>
-<p class="reveal-line r5">From here on, your miles and theirs fill one cabinet. All either of you ever learns is a trail name and the miles.</p>
+<p class="reveal-line r5">From here on, your steps and theirs fill one cabinet. All either of you ever learns is a trail name and the steps.</p>
 <button class="btn reveal-go r6" data-act="revealseen">Let's walk</button>
 </div></div>`;
 }
