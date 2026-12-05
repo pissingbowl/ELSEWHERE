@@ -356,3 +356,28 @@ body.shaking .hg-puff { animation: hgPuff 1s ease-out 1; }
 .lp-cabinet .lp-tname { font-size: 9px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .lp-shelf { padding-bottom: 3px; border-bottom: 1px solid #C9CDD3; }
 .count { text-align: center; }
+/* Trailmate reveal: once for each Trailmate, which name is yours and which is theirs. */
+.reveal { position: fixed; inset: 0; z-index: 80; background: var(--daylight); color: var(--ink); display: flex; align-items: center; justify-content: center; padding: calc(var(--safe-t, 0px) + 24px) 24px 32px; overflow-y: auto; animation: revealBg .35s ease-out var(--rt, 0s) both; }
+.reveal-in { width: 100%; max-width: 420px; text-align: center; }
+.reveal-mark { display: block; width: 200px; height: 64px; margin: 0 auto 18px; color: var(--ink); }
+.reveal-wipe { transform-box: fill-box; transform-origin: left center; animation: revealWipe 1s calc(.55s + var(--rt, 0s)) ease-in-out both; }
+.reveal-dot { transform-box: fill-box; transform-origin: center; animation: revealPop .5s cubic-bezier(.3, 1.6, .5, 1) calc(.15s + var(--rt, 0s)) both; }
+.reveal-dot.a { fill: var(--sunrise); }
+.reveal-dot.b { fill: var(--sky); animation-delay: calc(1.45s + var(--rt, 0s)); }
+.reveal-label { margin: 18px 0 6px; font-size: 12px; letter-spacing: .14em; color: #3C4060; }
+.reveal-name { margin: 0; font-size: 42px; line-height: 1.02; color: var(--ink); overflow-wrap: anywhere; }
+.reveal-name.them { color: var(--sky-ink); }
+.reveal-line { max-width: 320px; margin: 24px auto 26px; font-size: 15px; line-height: 1.45; color: #3C4060; }
+.reveal-go { width: 100%; }
+.reveal .r1 { animation: revealRise .5s calc(.2s + var(--rt, 0s)) ease-out both; }
+.reveal .r2 { animation: revealRise .55s calc(.35s + var(--rt, 0s)) ease-out both; }
+.reveal .r3 { animation: revealRise .5s calc(1.3s + var(--rt, 0s)) ease-out both; }
+.reveal .r4 { animation: revealRise .6s calc(1.6s + var(--rt, 0s)) cubic-bezier(.3, 1.4, .5, 1) both; }
+.reveal .r5 { animation: revealRise .5s calc(2.2s + var(--rt, 0s)) ease-out both; }
+.reveal .r6 { animation: revealRise .5s calc(2.4s + var(--rt, 0s)) ease-out both; }
+@keyframes revealBg { from { opacity: 0; } }
+@keyframes revealWipe { from { transform: scaleX(0); } }
+@keyframes revealPop { from { transform: scale(0); } }
+@keyframes revealRise { from { opacity: 0; transform: translateY(14px); } }
+.reveal.still, .reveal.still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .reveal, .reveal * { animation: none !important; } }

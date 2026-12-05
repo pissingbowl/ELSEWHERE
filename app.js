@@ -212,7 +212,6 @@ function matchElsewhere() {
 const w = S.walk;
 w.them = { name: nextFamilyName(), pace: Math.max(1.8, Math.min(4, yourPace())), since: now() };
 w.status = "active";
-toast(`You have a Trailmate: ${w.them.name}.`);
 }
 function stepOff() {
 const w = S.walk; if (!w || !w.them) return;
@@ -308,7 +307,6 @@ const fresh = !prev || !prev.pair || prev.pair.id !== P.id;
 w.them = { name: P.partner_name, since: Date.parse(P.started_at), live: true, resting: !!P.partner_resting };
 if (fresh && prev && prev.walker) {
 if (prev.last_pair && !prev.last_pair.by_me) w.intro = { name: P.partner_name, prev: prev.last_pair.partner_name, at: now(), mile: totals().pair };
-else toast(`You have a Trailmate: ${P.partner_name}.`);
 }
 w.status = "active"; w.after = null;
 S.nodLog = P.nods.map((n) => ({ from: n.mine ? "you" : "them", name: P.partner_name, at: Date.parse(n.at), pair: true })).reverse();
@@ -770,6 +768,27 @@ const prev = targets.filter((t) => t.mi <= T.pair).reduce((x, t) => Math.max(x, 
 const t = ahead[0];
 if (v === JOURNEY[0] && t.mi === v.end) t.blurb = `Your first postcard is about ${fmtSteps(firstPostcardSteps(t.mi - T.pair))} steps away, together.`;
 return { ...t, id: v.id, foot: v.name, rem: t.mi - T.pair, pct: Math.max(0, Math.min(100, ((T.pair - prev) / (t.mi - prev)) * 100)), then: ahead[1] ? ahead[1].name || "the finish" : "" };
+}
+// The reveal: once for each Trailmate, a full-screen card that says plainly which name is yours and which is theirs.
+function revealKey() {
+const w = S.walk; if (!S.onboarded || !w || !w.them) return "";
+if (live()) { const P = S.srv && S.srv.pair; return P ? "p" + P.id : ""; }
+return "l" + (w.them.since || 0);
+}
+function revealCard() {
+const k = revealKey(); if (!k || S.revealSeen === k) return "";
+// A redraw during the reveal (a sync arriving) picks the animation up where it was instead of starting it over.
+if (!ui.reveal || ui.reveal.k !== k) ui.reveal = { k, at: Date.now() };
+const t = (Date.now() - ui.reveal.at) / 1000;
+return `<div class="reveal${t > 4 ? " still" : ""}" style="--rt:-${t.toFixed(2)}s" role="dialog" aria-modal="true" aria-label="Your Trailmate"><div class="reveal-in">
+<svg class="reveal-mark" viewBox="0 0 220 70" aria-hidden="true"><defs><clipPath id="revealWipe"><rect class="reveal-wipe" x="0" y="0" width="220" height="70"/></clipPath></defs>
+<path d="M18 52 Q110 -8 202 52" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 11" clip-path="url(#revealWipe)"/>
+<circle class="reveal-dot a" cx="18" cy="52" r="11"/><circle class="reveal-dot b" cx="202" cy="52" r="11"/></svg>
+<p class="mono reveal-label r1">YOU ARE</p><h1 class="display reveal-name r2">${esc(youName())}</h1>
+<p class="mono reveal-label r3">YOU ARE WALKING WITH</p><h1 class="display reveal-name them r4">${esc(themName())}</h1>
+<p class="reveal-line r5">From here on, your miles and theirs fill one cabinet. All either of you ever learns is a trail name and the miles.</p>
+<button class="btn reveal-go r6" data-act="revealseen">Let's walk</button>
+</div></div>`;
 }
 function viewCabinet() {
 const w = S.walk, T = totals();
@@ -1509,6 +1528,7 @@ case "walk": html = WALK_NOW ? viewWalk() : viewCabinet(); break;
 case "walkdone": html = WALK_NOW ? viewWalkDone() : viewCabinet(); break;
 default: html = viewCabinet();
 }
+html += revealCard();
 }
 const pill = S.admin && S.onboarded && !["walk", "walkdone"].includes(route.name) ? `<button class="viewpill" data-act="cycleview" aria-label="Switch view">VIEWING AS <b>${S.view.toUpperCase()}</b></button>` : "";
 const out = html + pill + sheet();
@@ -1649,6 +1669,7 @@ case "hold":
 if (live()) { afterLeg("hold", { until: now() + 7 * DAY }); S.walk.status = "holding"; S.walk.holdUntil = S.walk.after.until; save(); go("cabinet"); break; }
 S.walk.status = "holding"; S.walk.holdUntil = now() + 7 * DAY; save(); go("cabinet"); break;
 case "alone": if (live()) afterLeg("alone"); S.walk.status = "alone"; save(); go("together"); break;
+case "revealseen": S.revealSeen = revealKey(); save(); softRender(); break;
 case "keeperon": S.keeper = true; ui.sheet = null; save(); toast("Keeper is on as a preview."); route.keepScroll = true; render(); route.keepScroll = false; break;
 case "units": S.units = id; save(); render(); break;
 case "sethere": {
