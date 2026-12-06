@@ -34,6 +34,8 @@ body::after {
   background-color: var(--text); opacity: var(--topo);
   -webkit-mask: url("topo.svg") 0 0 / 1080px 1080px repeat; mask: url("topo.svg") 0 0 / 1080px 1080px repeat;
 }
+/* The landing draws its own contour map, and the Topographic maps style fills the cabinet with them, so neither gets a second layer. */
+body:has(.landing)::after, body[data-style="topo"]::after { display: none; }
 
 /* In a Home Screen app the clock and battery are drawn in white over the page, so they sit on an Ink strip. */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); background: var(--ink); z-index: 60; pointer-events: none; }
