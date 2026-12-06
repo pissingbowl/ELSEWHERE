@@ -25,7 +25,8 @@ function tiles(g) {
   const t = [["Walkers", num(g.walkers)], ["New this week", num(g.new_week)], ["Walked today", num(g.walked_today)],
     ["Miles today", mi(g.miles_today)], ["Miles, all time", mi(g.miles_total)], ["Waiting", num(g.waiting)],
     ["Active legs", num(g.active_legs)], ["Finished legs", num(g.finished_legs)], ["Resting", num(g.resting)],
-    ["Nods", num(g.nods)], ["Postcards", num(g.postcards)], ["Open blocks", num(g.open_blocks)]];
+    ["Nods", num(g.nods)], ["Postcards", num(g.postcards)], ["Open blocks", num(g.open_blocks)],
+    ["Quiet 14+ days", num(g.quiet)], ["Held from the line", num(g.held)]];
   return `<div class="tiles">${t.map(([k, v]) => `<div class="tile"><b>${v}</b><span>${k}</span></div>`).join("")}</div>`;
 }
 
@@ -44,7 +45,7 @@ function walkers(list) {
   const rows = list.filter((w) => !q || String(w.name).toLowerCase().includes(q) || String(w.trailmate || "").toLowerCase().includes(q));
   rows.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * sortDir; });
   const state = (w) => w.trailmate ? esc(w.trailmate) : w.waiting ? `<span class="sub">Waiting ${w.solo ? "(walking alone)" : "(at mile zero)"}</span>` : `<span class="sub">None</span>`;
-  const tags = (w) => `${w.admin ? `<span class="tag on">ADMIN</span>` : w.test ? `<span class="tag">TEST</span>` : ""}${w.resting ? `<span class="tag">RESTING</span>` : ""}`;
+  const tags = (w) => `${w.admin ? `<span class="tag on">ADMIN</span>` : w.test ? `<span class="tag">TEST</span>` : ""}${w.resting ? `<span class="tag">RESTING</span>` : ""}${w.quiet ? `<span class="tag on">QUIET</span>` : ""}`;
   return `<input class="find" id="find" placeholder="Find a trail name" value="${esc(find)}">
 <div class="scroll"><table><thead><tr>${COLS.map(([k, l, n]) => `<th data-sort="${k}" class="${n ? "num" : ""}">${l}${sortKey === k ? (sortDir < 0 ? " ↓" : " ↑") : ""}</th>`).join("")}</tr></thead><tbody>
 ${rows.map((w) => `<tr class="${w.test ? "test" : ""}"><td>${esc(w.name)}${tags(w)}</td><td class="num">${mi(w.miles_walk)}</td><td class="num">${mi(w.miles)}</td><td class="num">${num(w.days)}</td>
@@ -71,13 +72,13 @@ function checkpoints(counts) {
 }
 
 function people(d) {
-  const wait = d.waiting.length ? `<ul>${d.waiting.map((w) => `<li>${esc(w.name)}, waiting ${esc(ago(w.since))}</li>`).join("")}</ul>` : `<p class="sub">No one is waiting.</p>`;
+  const wait = d.waiting.length ? `<ul>${d.waiting.map((w) => `<li>${esc(w.name)}, waiting ${esc(ago(w.since))}${w.resting ? ", resting, so held from the line" : w.held ? `, last seen ${esc(ago(w.last_seen))} ago, so held from the line until they open the app` : ""}</li>`).join("")}</ul>` : `<p class="sub">No one is waiting.</p>`;
   const blocks = d.blocks.length ? `<ul>${d.blocks.map((b) => `<li>${esc(when(b.at))}: ${esc(b.name)} was blocked${b.note ? `, with a note: “${esc(b.note)}”` : ""} <span class="tag${b.status === "open" ? " on" : ""}">${esc(String(b.status).toUpperCase())}</span></li>`).join("")}</ul>` : `<p class="sub">No blocks yet.</p>`;
   const support = d.support.length ? `<ul>${d.support.map((s) => `<li>${esc(when(s.at))}: ${esc(s.action)}${s.note ? `, ${esc(s.note)}` : ""}</li>`).join("")}</ul>` : `<p class="sub">Nothing logged.</p>`;
   const joins = d.days.filter((x) => Number(x.joined) > 0).reverse();
   const signups = joins.length ? `<ul>${joins.map((x) => `<li>${esc(day(x.day))}: ${num(x.joined)} joined</li>`).join("")}</ul>` : `<p class="sub">No one joined in the last 30 days.</p>`;
   return `<div class="grid2"><div><h3>Waiting for a Trailmate</h3>${wait}<h3>Signups, last 30 days</h3>${signups}</div>
-<div><h3>Blocks</h3>${blocks}<p class="sub">Close a block from Settings in the app.</p><h3>Support log</h3>${support}</div></div>`;
+<div><h3>Blocks</h3>${blocks}<p class="sub">Close a block from Settings in the app.</p><p class="sub">QUIET marks a paired walker who isn't resting and has logged no steps in 14 days. It's only shown here, and nothing changes for their Trailmate.</p><h3>Support log</h3>${support}</div></div>`;
 }
 
 function render() {

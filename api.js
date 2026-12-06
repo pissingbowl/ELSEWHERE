@@ -142,12 +142,19 @@ let st = await rpc("my_state", { tz: zone() });
 if (!st.walker && !account()) throw new NeedsAge("no walk yet");
 if (!st.walker) { await rpc("ensure_walker", { terms: TERMS }); await rpc("request_pair"); st = await rpc("my_state", { tz: zone() }); }
 else if (!st.pair && !st.waiting && !st.last_pair) { await rpc("request_pair"); st = await rpc("my_state", { tz: zone() }); }
+// While waiting, look for a Trailmate again every ten minutes the app is open, so two walkers who are
+// both in the line (for example one who just came back after a week away) still find each other.
+else if (st.waiting && !st.pair && Date.now() - lineTryAt > 600000) {
+lineTryAt = Date.now();
+await rpc("request_pair"); st = await rpc("my_state", { tz: zone() });
+}
 return st;
 }
+let lineTryAt = 0;
 export const totals = () => rpc("community_totals");
 export const sendNod = () => rpc("send_nod", { tz: zone() });
 export const logMiles = (day, miles) => rpc("log_miles", { walk_day: day, total_miles: Math.round(miles * 100) / 100 });
-export const setResting = (on) => rpc("set_resting", { on_rest: !!on });
+export const setResting = (on) => { lineTryAt = 0; return rpc("set_resting", { on_rest: !!on }); };
 export const setCountSolo = (on) => rpc("set_count_solo", { on_solo: !!on });
 export const leaveQueue = () => rpc("leave_queue");
 export const finishLeg = (line) => rpc("finish_leg", { line: line == null ? null : line });
