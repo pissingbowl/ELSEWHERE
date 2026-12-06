@@ -150,3 +150,45 @@ These fill from everything the two of you have walked together, so the long ones
   - Irkutsk, at 3,202 mi: Irkutsk sits 5,153 km down the line from Moscow. ([source](https://en.wikipedia.org/wiki/Trans-Siberian_Railway))
 - **Great Wall**, 13,171 mi (new): You walked the whole Great Wall. Despite the old story, nobody can see the Great Wall from the Moon, and even astronauts in low orbit can barely spot it on a perfectly clear day. ([source](https://en.wikipedia.org/wiki/Great_Wall_of_China))
 - **Equator**, 24,901 mi (new): You circled the Earth. Earth bulges at its middle, so the summit of Ecuador's Chimborazo, just south of the equator, sits farther from the planet's center than the top of Everest. ([source](https://en.wikipedia.org/wiki/Chimborazo))
+
+## Pair stops (Dec 6)
+
+Places along the shorter journeys, so a pair passes a postcard every few dozen miles. Miles are from the start of each journey. A few are worked out from the source rather than printed in it: Panama (Wikipedia section lengths added up), Hadrian's Wall (wall miles x 1,480 m Roman mile), the Thames (Britannica's 140 mi source-to-Teddington, with the Environment Agency lock table for the points between), and the Camino (km from Saint-Jean converted to miles).
+
+- **Marathon**
+  - Halfway, at 13.1 mi: Halfway through a marathon is 13.1 miles, a whole half marathon already behind you. ([source](https://en.wikipedia.org/wiki/Marathon))
+- **Panama Canal**
+  - Gatún Locks, at 7.5 mi: Three chambers in a row lift ships about 85 feet, up to the level of Gatún Lake. ([source](https://en.wikipedia.org/wiki/Panama_Canal))
+  - Culebra Cut, at 30.6 mi: For about 7.75 miles the canal runs through a channel cut across the continental divide. ([source](https://en.wikipedia.org/wiki/Panama_Canal))
+  - Miraflores Locks, at 40.3 mi: Two steps lower ships about 54 feet, and the Pacific entrance is about 8 miles beyond them. ([source](https://en.wikipedia.org/wiki/Panama_Canal))
+- **Kármán line**
+  - Concorde's height, at 11.4 mi: Concorde cruised as high as 60,000 feet, about 11 miles up, at twice the speed of sound. ([source](https://en.wikipedia.org/wiki/Concorde))
+  - Highest skydive, at 25.7 mi: On October 24, 2014, Alan Eustace jumped from 135,890 feet, nearly 26 miles up, and fell back to Earth. ([source](https://en.wikipedia.org/wiki/Alan_Eustace))
+  - Astronaut wings, at 50 mi: The U.S. military awards astronaut wings for flying more than 50 miles up, about 12 miles short of the Kármán line. ([source](https://en.wikipedia.org/wiki/United_States_astronaut_badges))
+- **Hadrian's Wall**
+  - Housesteads, at 33.8 mi: The Romans pulled down one of the wall's own turrets to make room for this fort. ([source](https://en.wikipedia.org/wiki/Housesteads_Roman_Fort))
+  - Carlisle, at 59.3 mi: The Roman fort of Uxelodunum stood at Stanwix, in what is now Carlisle, and the wall runs on west from here to the Solway coast. ([source](https://en.wikipedia.org/wiki/Uxelodunum))
+- **Death Valley to Whitney**
+  - Furnace Creek, at 17.5 mi: It sits 170 feet below sea level, and it's the first checkpoint of the Badwater 135. ([source](https://www.badwater.com/wp-content/uploads/2022/06/Badwater135RaceRouteRouteDescription_2022.pdf))
+  - Stovepipe Wells, at 42.2 mi: After 42 miles the road finally climbs back up to sea level here. ([source](https://www.badwater.com/wp-content/uploads/2022/06/Badwater135RaceRouteRouteDescription_2022.pdf))
+  - Panamint Springs, at 72.7 mi: The road has climbed to about 2,000 feet, up and out of the floor of Death Valley. ([source](https://www.badwater.com/wp-content/uploads/2022/06/Badwater135RaceRouteRouteDescription_2022.pdf))
+  - Lone Pine, at 122.7 mi: From here the last 12 miles climb to the Whitney trailhead at 8,360 feet. ([source](https://www.badwater.com/wp-content/uploads/2022/06/Badwater135RaceRouteRouteDescription_2022.pdf))
+- **River Thames**
+  - Lechlade, at 17.1 mi: St John's Lock, just below the town, is the first lock on the Thames. ([source](https://www.gov.uk/guidance/river-thames-distances-and-measurements-for-boaters))
+  - Oxford, at 46.6 mi: Through Oxford the Thames goes by another name, the Isis. ([source](https://www.britannica.com/place/River-Thames))
+  - Windsor, at 116.5 mi: Windsor Castle stands above the river here, and the 1908 Olympic marathon started at the castle. ([source](https://en.wikipedia.org/wiki/Marathon))
+  - Teddington Lock, at 140 mi: Above this lock the Thames is fresh water, and below it the river rises and falls with the tide all the way to the sea. ([source](https://www.britannica.com/place/River-Thames))
+- **Grand Canyon**
+  - Redwall Cavern, at 33.3 mi: The river has carved a huge alcove into the canyon wall here, and river trips stop to walk inside it. ([source](https://en.wikipedia.org/wiki/List_of_Grand_Canyon_rapids_and_features))
+  - Little Colorado, at 61.7 mi: The Little Colorado River joins the main river here, often running a milky blue. ([source](https://en.wikipedia.org/wiki/List_of_Grand_Canyon_rapids_and_features))
+  - Havasu Canyon, at 157.3 mi: Turquoise water runs out of this side canyon and into the Colorado. ([source](https://en.wikipedia.org/wiki/List_of_Grand_Canyon_rapids_and_features))
+  - Diamond Creek, at 225.9 mi: Many river trips through the canyon end here, about 226 miles below Lees Ferry. ([source](https://en.wikipedia.org/wiki/List_of_Grand_Canyon_rapids_and_features))
+- **Mammoth Cave**
+  - The 1972 cave, at 144.4 mi: On September 9, 1972, cavers linked Flint Ridge to Mammoth Cave, and the joined system measured 144.4 miles, the longest cave known anywhere. ([source](https://www.nps.gov/articles/000/exploring-the-worlds-longest-known-cave.htm))
+  - The 1983 cave, at 300 mi: On September 10, 1983, cavers linked Roppel Cave to the system, and its surveyed length grew to nearly 300 miles. ([source](https://en.wikipedia.org/wiki/Mammoth_Cave_National_Park))
+- **Camino de Santiago**
+  - Roncesvalles, at 15.5 mi: The first day out of Saint-Jean-Pied-de-Port crosses the Pyrenees and comes down here, about 25 km later. ([source](https://stingynomads.com/camino-frances-walking-itinerary/))
+  - Logroño, at 102.2 mi: This is the capital of La Rioja, the wine country of northern Spain. ([source](https://stingynomads.com/camino-frances-walking-itinerary/))
+  - Sahagún, at 254.8 mi: It sits about 410 km from Saint-Jean, which leaves about 359 km to Santiago. ([source](https://en.wikipedia.org/wiki/Camino_Franc%C3%A9s))
+  - O Cebreiro, at 388.4 mi: This mountain village is the first stop in Galicia, with about 144 km left to Santiago. ([source](https://en.wikipedia.org/wiki/Camino_Franc%C3%A9s))
+  - Sarria, at 411 mi: It's the last place a pilgrim can start on foot and still walk the 100 km needed to earn the Compostela. ([source](https://en.wikipedia.org/wiki/Camino_Franc%C3%A9s))

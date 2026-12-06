@@ -24,7 +24,7 @@ simOffset: 0, walk: null, log: [], health: {}, resting: false, seen: {},
 friends: [], letters: [], walkTo: null, myCity: "Chicago", code: makeCode(),
 admin: false, view: "free", seenColl: {}, collInit: false,
 nodLog: [], walks: [], liveWalk: null,
-live: false, srv: null, comm: null, nodSeenAt: 0, sentToday: 0
+live: false, srv: null, comm: null, nodSeenAt: 0, sentToday: 0, stopsV: 1
 });
 let S = (() => { try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : freshState(); } catch (e) { return freshState(); } })();
 const KEEPER_STYLES = ["jars", "medals"];
@@ -435,6 +435,8 @@ const dailyMiles = (T) => T.todayYou + T.todayThem;
 function detect(T) {
 const fresh = [];
 const mark = (id) => { if (!S.seen[id]) { S.seen[id] = { at: now(), day: dayNumber() }; fresh.push(id); } };
+// The Dec 6 pair stops: a pair already past one gets it in Postcards without a toast.
+if (S.stopsV !== 1) { for (const w of WAYPOINTS) if (T.pair >= wpAt(w) && !S.seen[w.id]) S.seen[w.id] = { at: now(), day: dayNumber() }; S.stopsV = 1; save(); }
 const dd = todaysDaily(); if (dailyMiles(T) >= dd.mi) { mark(dd.id); S.daily.done = true; }
 for (const v of JOURNEY) if (T.pair >= v.end) mark(v.id);
 for (const w of WAYPOINTS) if (T.pair >= wpAt(w)) mark(w.id);
@@ -969,7 +971,7 @@ function roman(n) { let s = ""; for (const [v, r] of [[10, "X"], [9, "IX"], [5, 
 function motionHint() { return needsMotionPermission() && !motionOn ? ` <button class="link" data-act="motion">Turn on tilt</button>` : ""; }
 function viewVessel(id) {
 const v = journeyOf(id) || { ...VESSELS.find((x) => x.id === id), start: Infinity, end: Infinity }; const T = totals(); const p = fillOf(v, T.pair); const walked = p * v.mi, left = v.mi - walked;
-const wps = WAYPOINTS.filter((w) => w.vessel === id);
+const wps = WAYPOINTS.filter((w) => w.vessel === id).sort((a, b) => a.mi - b.mi);
 const label = S.units === "km" ? v.labelKm : v.label;
 return `<main class="page"><button class="back" data-act="back">${icon("back", 18)}Cabinet</button>
 ${JOURNEY.includes(v) ? `<p class="mono sub">VESSEL ${JOURNEY.indexOf(v) + 1}</p>` : ""}<h1 class="display">${esc(v.name)}</h1><p class="sub">${esc(label)}</p>
