@@ -25,6 +25,16 @@ body[data-style="stars"] {
 html:has(body[data-style="plates"]) { background: #FFFFFF; }
 html:has(body[data-style="stars"]) { background: var(--ink); }
 
+/* A faint contour map behind every page. It is a mask filled with the page's own text colour,
+   so it follows every style by day and night, and the cards stay solid on top of it. */
+body { --topo: 0.075; }
+body[data-style="stars"] { --topo: 0.1; }
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-color: var(--text); opacity: var(--topo);
+  -webkit-mask: url("topo.svg") 0 0 / 1080px 1080px repeat; mask: url("topo.svg") 0 0 / 1080px 1080px repeat;
+}
+
 /* In a Home Screen app the clock and battery are drawn in white over the page, so they sit on an Ink strip. */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); background: var(--ink); z-index: 60; pointer-events: none; }
 
